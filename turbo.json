@@ -1,0 +1,11 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "globalEnv": ["SITE_URL","CONTACT_EMAIL","GOOGLE_PLAY_DEVELOPER_URL","APP_STORE_DEVELOPER_URL","GOOGLE_SITE_VERIFICATION","NEXT_PUBLIC_GA4_ID","VITE_API_ORIGIN","VITE_ACCESS_LOGOUT_URL","NEXT_PUBLIC_API_ORIGIN","NEXT_PUBLIC_TURNSTILE_SITE_KEY","PUBLICATION_API","PUBLICATION_BUILD_TOKEN"],
+  "tasks": {
+    "dev": {"cache":false,"persistent":true},
+    "lint": {},
+    "typecheck": {"dependsOn":["^typecheck"]},
+    "test": {"dependsOn":["^typecheck"]},
+    "build": {"dependsOn":["^build"],"outputs":["out/**","dist/**",".next/**","!.next/cache/**"],"cache":false}
+  }
+}

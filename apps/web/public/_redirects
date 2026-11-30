@@ -1,0 +1,9 @@
+/ /en 302
+/apps /en/apps 302
+/apps/* /en/apps/:splat 302
+/games /en/games 302
+/games/* /en/games/:splat 302
+/web /en/web 302
+/web/* /en/web/:splat 302
+/legal /en/legal 302
+/legal/* /en/legal/:splat 302
