@@ -1,0 +1,57 @@
+import Link from "next/link";
+import { ArrowLeft, ExternalLink, Mail } from "lucide-react";
+import { getProducts } from "../../data/products";
+import { catalogCopy, platformNames } from "../../lib/catalog-copy";
+import { contactEmail } from "../../lib/site";
+import type { Locale, Product } from "../../types/product";
+import { Badge, ButtonLink, Card } from "../design";
+import { ProductArtwork } from "./ProductCard";
+import { ProductGrid } from "./ProductGrid";
+import { ScreenshotGallery } from "./ScreenshotGallery";
+import { StoreBadges } from "./StoreBadges";
+
+export function ProductDetail({ product, locale }: { product: Product; locale: Locale }) {
+  const t = catalogCopy[locale];
+  const related = getProducts(product.category).filter(({ slug }) => slug !== product.slug).slice(0, 3);
+  const listings = [
+    { listing: product.storeListings?.appStore, label: "App Store" },
+    { listing: product.storeListings?.googlePlay, label: "Google Play" },
+  ];
+  return <>
+    <Link className="catalog-back" href={`/${locale}/${product.category}`}><ArrowLeft size={16} aria-hidden />{t.categories[product.category]}</Link>
+    <section className="detail-hero" aria-labelledby="product-title">
+      <div>
+        {product.featured && <Badge>{t.featured}</Badge>}
+        <h1 id="product-title">{product.name}</h1>
+        <p className="hero-copy">{product.description[locale]}</p>
+        {product.platforms.length > 0 && <ul className="platform-list" aria-label={t.platforms}>
+          {product.platforms.map((platform) => <li key={platform}>{platformNames[platform]}</li>)}
+        </ul>}
+        {(product.storeLinks.appStore || product.storeLinks.googlePlay || product.website) && <div className="buttons store-actions" role="group" aria-label={t.productLinks}>
+          <StoreBadges links={product.storeLinks} locale={locale} />
+          {product.website && <ButtonLink href={product.website} variant="secondary">{t.website}<ExternalLink size={15} aria-hidden /></ButtonLink>}
+        </div>}
+      </div>
+      <Card className="detail-art"><ProductArtwork product={product} /></Card>
+    </section>
+    <ScreenshotGallery screenshots={product.screenshots} locale={locale} />
+    {product.features[locale].length > 0 && <section className="detail-section" aria-labelledby="features-title">
+      <h2 id="features-title">{t.features}</h2>
+      <ul className="feature-list">{product.features[locale].map((feature) => <li key={feature}>{feature}</li>)}</ul>
+    </section>}
+    {listings.some(({ listing }) => listing) && <section className="detail-section store-descriptions" aria-labelledby="store-descriptions">
+      <h2 id="store-descriptions">{t.storeDescriptions}</h2>
+      {listings.map(({ listing, label }) => listing && <details className="card" key={label}>
+        <summary>{label}<span>{listing.name[locale]}</span></summary>
+        <p>{listing.description[locale]}</p>
+      </details>)}
+    </section>}
+    <div className="detail-section">
+      <ButtonLink variant="secondary" href={product.support ?? `mailto:${contactEmail}`}>{product.support ? t.support : t.studioSupport}<Mail size={17} aria-hidden /></ButtonLink>
+    </div>
+    {related.length > 0 && <section className="detail-section" aria-labelledby="related-title">
+      <h2 id="related-title">{t.related}</h2>
+      <ProductGrid products={related} locale={locale} />
+    </section>}
+  </>;
+}

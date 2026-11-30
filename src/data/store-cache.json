@@ -1,0 +1,342 @@
+{
+  "googlePlay": {
+    "com.modern2048.game": {
+      "id": "com.modern2048.game",
+      "name": {
+        "en": "Modern 2048",
+        "tr": "Modern 2048"
+      },
+      "description": {
+        "en": "# 2048 – Sayıları Birleştir, Rekorunu Kır!\n\nKlasik 2048 bulmaca oyunu modern tasarımı ve akıcı oyun deneyimiyle karşında!\n\nSayıları kaydır, aynı değerdeki kutuları birleştir ve 2048'e ulaşmaya çalış. Her hamleni dikkatli planla, yüksek puanlar kazan ve dünya genelindeki oyuncularla yarış.\n\n**🎮 NASIL OYNANIR?**\n\n- Kutuları yukarı, aşağı, sağa veya sola kaydır.\n- Aynı sayıya sahip iki kutuyu birleştir.\n- 2, 4, 8, 16, 32, 64... derken 2048'e ulaş!\n- Hamlelerini stratejik kullan ve tahtanın dolmasını engelle.\n- Kendi rekorunu geliştirmeye devam et.\n\n**🏆 GLOBAL SIRALAMA**\n\nDünyanın farklı yerlerindeki oyuncularla yarış! Yüksek puanlar elde ederek global liderlik tablosunda yüksel ve en iyi oyuncular arasına gir.\n\n**✨ OYUN ÖZELLİKLERİ**\n\n- Klasik ve eğlenceli 2048 bulmaca deneyimi\n- Modern, sade ve kullanıcı dostu tasarım\n- Akıcı kutu kaydırma animasyonları\n- Global liderlik tablosu\n- Kişisel oyun istatistikleri\n- Başarımlar ve ilerleme takibi\n- Farklı oyun modları\n- Yüksek puan ve rekor takibi\n- Strateji ve mantık becerilerini geliştiren oyun yapısı\n\n**🧠 ZEKÂNI VE STRATEJİNİ TEST ET**\n\n2048, öğrenmesi kolay ancak ustalaşması zor bir sayı bulmaca oyunudur. Her hamle yeni bir fırsat veya yeni bir zorluk yaratır.\n\nKısa molalarda birkaç hamle yapabilir ya da kendi rekorunu kırmak için uzun süre strateji geliştirebilirsin.\n\n**🚀 2048'E ULAŞABİLİR MİSİN?**\n\nHemen oynamaya başla, sayıları birleştir, yeni rekorlar kır ve global sıralamada yerini al!\n\n2048 seni bekliyor.",
+        "tr": "# 2048 – Sayıları Birleştir, Rekorunu Kır!\n\nKlasik 2048 bulmaca oyunu modern tasarım ve akıcı oyun deneyimiyle karşında!\n\nSayıları kaydır, aynı değerdeki uygulamayı birleştir ve 2048'e ulaşmaya çalış. Hamlesi dikkatli planla, yüksek puanlar kazanarak ve dünya çapındaki oyuncularla yarıştı.\n\n**🎮 NASIL OYNANIR?**\n\n- Kutuları yukarı, aşağı, sağa veya sola kaydırın.\n- Aynı sayıya sahip iki kutuyu birleştirin.\n- 2, 4, 8, 16, 32, 64... derken 2048'e ulaş!\n- Hamlelerini oluşturmalarını ve tahtanın dolmasını engeller.\n- Kendi rekorunu kaydeden devam et.\n\n**🏆 GLOBAL SIRALAMA**\n\nDünyanın farklı yerlerindeki oyuncularla yarıştı! Yüksek puanlar elden geldiğince küresel liderlik tablosunda yükseliyor ve en iyi oyunculardan oluşuyor.\n\n**✨ OYUN ÖZELLİKLERİ**\n\n- Klasik ve eğlenceli 2048 bulmaca deneyimi\n- Modern, sade ve kullanıcı dostu tasarım\n- Akıcı kutu taşıma animasyonları\n- Küresel yönetim tablosu\n- Kişisel oyun istatistikleri\n- Başarımlar ve ilerleme takibi\n- Farklı oyun modları\n- Yüksek puan ve rekor takibi\n- Strateji ve mantık yetenekleri geliştiren oyun yapısı\n\n**🧠 ZEKÂNI VE STRATEJİNİ TEST ET**\n\n2048, öğrenmesi kolay ancak ustalaşması zor bir sayı oyun oyunudur. Her hamlede yeni bir fırsat veya yeni bir güç yaratır.\n\nKısa molalarda birkaç hamle yapabilir ya da kendi rekorunu kırmak için uzun süre strateji geliştirebilirsin.\n\n**🚀 2048'E ULAŞABİLİR MİSİN?**\n\nHemen oynamaya başlayın, programı birleştirin, yeni rekorlar kırın ve küresel sıralamada yer alın!\n\n2048 seni bekliyor."
+      },
+      "category": "games",
+      "url": "https://play.google.com/store/apps/details?id=com.modern2048.game",
+      "icon": {
+        "src": "/products/modern-2048/googlePlay/icon-ec8cabcf071bf88d.webp",
+        "width": 512,
+        "height": 512
+      },
+      "screenshots": [
+        {
+          "src": "/products/modern-2048/googlePlay/screen-cc02f73b4178a7cc.webp",
+          "width": 608,
+          "height": 1080,
+          "alt": {
+            "en": "Modern 2048 Android screenshot 1",
+            "tr": "Modern 2048 Android ekran görüntüsü 1"
+          }
+        },
+        {
+          "src": "/products/modern-2048/googlePlay/screen-6ee6d50f86c3fcc8.webp",
+          "width": 608,
+          "height": 1080,
+          "alt": {
+            "en": "Modern 2048 Android screenshot 2",
+            "tr": "Modern 2048 Android ekran görüntüsü 2"
+          }
+        },
+        {
+          "src": "/products/modern-2048/googlePlay/screen-b733f4df5b91eda9.webp",
+          "width": 608,
+          "height": 1080,
+          "alt": {
+            "en": "Modern 2048 Android screenshot 3",
+            "tr": "Modern 2048 Android ekran görüntüsü 3"
+          }
+        },
+        {
+          "src": "/products/modern-2048/googlePlay/screen-5b996477183b46ad.webp",
+          "width": 608,
+          "height": 1080,
+          "alt": {
+            "en": "Modern 2048 Android screenshot 4",
+            "tr": "Modern 2048 Android ekran görüntüsü 4"
+          }
+        }
+      ]
+    },
+    "com.murat.iftarvakti": {
+      "id": "com.murat.iftarvakti",
+      "name": {
+        "en": "Namaz Vakti",
+        "tr": "Namaz Vakti"
+      },
+      "description": {
+        "en": "# Prayer Times – Prayer Hours, Quran and Qibla\n\n**Easily track prayer times and plan your worship with peace of mind!**\n\nPrayer Times is a comprehensive mobile application where you can track daily prayer times, find the Qibla direction, listen to verses from the Holy Quran, and organize your daily worship.\n\nWith its modern and user-friendly design, prayer times, Adhan notifications, Qibla compass, and many more features are all in one application!\n\n## 🕌 Prayer Times\n\nEasily view daily prayer times according to your location.\n\n- Dawn, sunrise, noon, afternoon, evening, and night prayer times\n- Current prayer times\n- Countdown to the next prayer time\n- View the current prayer time\n- City and district selection\n- 31-day prayer times calendar\n- Hijri and Gregorian date information\n\n## 🔔 Adhan Time Notifications\n\nTake advantage of customizable reminders to avoid missing prayer times.\n\n- Prayer time notifications\n- Different notification sounds\n- Custom signature tone for the Prayer Time app\n- Change notification sound\n- Turn notifications on and off\n- Temporarily snooze notifications\n\n## 📖 Holy Quran\n\nEasily access and listen to the surahs of the Holy Quran.\n\n- List of surahs of the Holy Quran\n- Search surahs\n- Listen to surahs audibly\n- Track listening history\n- Simple and easy-to-use interface\n\n## 🧭 Qibla Compass\n\nEasily find the direction of the Qibla from your location.\n\n- Finding the Qibla direction with the compass\n- Displaying the direction of the Kaaba in degrees\n- Learning the approximate distance to the Kaaba\n- Visual guidance according to the phone's orientation\n\nFor the compass to work correctly, your device must support the necessary sensors.\n\n## 📿 Dhikr Counter and Religious Content\n\nDiscover tools that help you with your daily worship.\n\n- Digital Prayer Counter\n- Calendar of Religious Days\n- Daily Verse Notifications\n- Practical Tools to Facilitate Your Worship\n\n## 🌙 Simple, Modern and User-Friendly\n\nPrayer Time is designed to help you quickly access the information you need.\n\n- Modern and clear design\n- Easy navigation\n- Customizable settings\n- Turkish and English language support\n- Daily prayer times on a single screen\n\n## 🤲 On Time, with Peace\n\nMake your worship a natural part of your daily life.\n\nFollowing prayer times, receiving call to prayer reminders, listening to the Quran, and learning the direction of the Qibla is now much easier.\n\n**Prayer Time – With you at every prayer time.**\n\nDownload the app now and start tracking prayer times.",
+        "tr": "# Namaz Vakti – Namaz Saatleri, Kur'an ve Kıble\n\n**Namaz vakitlerini kolayca takip edin, ibadetlerinizi huzurla planlayın!**\n\nNamaz Vakti; günlük namaz saatlerini takip edebileceğiniz, kıble yönünü bulabileceğiniz, Kur'an-ı Kerim surelerini dinleyebileceğiniz ve günlük ibadetlerinizi düzenleyebileceğiniz kapsamlı bir mobil uygulamadır.\n\nModern ve kullanıcı dostu tasarımıyla namaz vakitleri, ezan bildirimleri, kıble pusulası ve daha birçok özellik tek uygulamada!\n\n## 🕌 Namaz Vakitleri\n\nBulunduğunuz konuma göre günlük namaz saatlerini kolayca görüntüleyin.\n\n- İmsak, güneş, öğle, ikindi, akşam ve yatsı vakitleri\n- Güncel namaz saatleri\n- Bir sonraki namaz vaktine geri sayım\n- Aktif namaz vaktini görüntüleme\n- Şehir ve ilçe seçimi\n- 31 günlük namaz vakitleri takvimi\n- Hicri ve miladi tarih bilgileri\n\n## 🔔 Ezan Vakti Bildirimleri\n\nNamaz vakitlerini kaçırmamak için kişiselleştirilebilir hatırlatmalardan yararlanın.\n\n- Namaz vakti bildirimleri\n- Farklı bildirim sesleri\n- Namaz Vakti uygulamasına özel imza tonu\n- Bildirim sesini değiştirme\n- Bildirimleri açma ve kapatma\n- Bildirimleri geçici olarak erteleme\n\n## 📖 Kur'an-ı Kerim\n\nKur'an-ı Kerim surelerine kolayca ulaşın ve dinleyin.\n\n- Kur'an-ı Kerim sure listesi\n- Sureleri arama\n- Sureleri sesli dinleme\n- Dinleme geçmişini takip etme\n- Sade ve kolay kullanılabilir arayüz\n\n## 🧭 Kıble Pusulası\n\nBulunduğunuz yerden kıble yönünü kolayca öğrenin.\n\n- Pusula ile kıble yönünü bulma\n- Kâbe yönünü derece olarak görüntüleme\n- Kâbe'ye olan yaklaşık mesafeyi öğrenme\n- Telefonun yönüne göre görsel yönlendirme\n\nPusulanın doğru çalışması için cihazınızın gerekli sensörleri desteklemesi gerekir.\n\n## 📿 Zikirmatik ve Dini İçerikler\n\nGünlük ibadetlerinize yardımcı olan araçları keşfedin.\n\n- Dijital zikirmatik\n- Dini günler takvimi\n- Günün ayeti bildirimleri\n- İbadetlerinizi kolaylaştıran pratik araçlar\n\n## 🌙 Sade, Modern ve Kullanışlı\n\nNamaz Vakti, ihtiyacınız olan bilgilere hızlıca ulaşabilmeniz için tasarlanmıştır.\n\n- Modern ve anlaşılır tasarım\n- Kolay gezinme\n- Kişiselleştirilebilir ayarlar\n- Türkçe ve İngilizce dil desteği\n- Tek ekranda günlük namaz vakitleri\n\n## 🤲 Vaktinde, Huzurla\n\nİbadetlerinizi günlük yaşamınızın doğal bir parçası haline getirin.\n\nNamaz saatlerini takip etmek, ezan vakti hatırlatmaları almak, Kur'an-ı Kerim dinlemek ve kıble yönünü öğrenmek artık çok daha kolay.\n\n**Namaz Vakti – Her vakitte yanınızda.**\n\nUygulamayı hemen indirin ve namaz vakitlerini takip etmeye başlayın."
+      },
+      "category": "apps",
+      "url": "https://play.google.com/store/apps/details?id=com.murat.iftarvakti",
+      "icon": {
+        "src": "/products/namaz-vakti/googlePlay/icon-31c7c33434a78339.webp",
+        "width": 512,
+        "height": 512
+      },
+      "screenshots": [
+        {
+          "src": "/products/namaz-vakti/googlePlay/screen-fbd4108d77da9b1c.webp",
+          "width": 608,
+          "height": 1080,
+          "alt": {
+            "en": "Namaz Vakti Android screenshot 1",
+            "tr": "Namaz Vakti Android ekran görüntüsü 1"
+          }
+        },
+        {
+          "src": "/products/namaz-vakti/googlePlay/screen-86bd1038cf9d1a5e.webp",
+          "width": 608,
+          "height": 1080,
+          "alt": {
+            "en": "Namaz Vakti Android screenshot 2",
+            "tr": "Namaz Vakti Android ekran görüntüsü 2"
+          }
+        },
+        {
+          "src": "/products/namaz-vakti/googlePlay/screen-30c290e069e0f28f.webp",
+          "width": 608,
+          "height": 1080,
+          "alt": {
+            "en": "Namaz Vakti Android screenshot 3",
+            "tr": "Namaz Vakti Android ekran görüntüsü 3"
+          }
+        },
+        {
+          "src": "/products/namaz-vakti/googlePlay/screen-cd15dcbc3c6a04e0.webp",
+          "width": 608,
+          "height": 1080,
+          "alt": {
+            "en": "Namaz Vakti Android screenshot 4",
+            "tr": "Namaz Vakti Android ekran görüntüsü 4"
+          }
+        }
+      ]
+    },
+    "com.mzgstudio.blockpuzzle": {
+      "id": "com.mzgstudio.blockpuzzle",
+      "name": {
+        "en": "Jungle Gem: Block Puzzle",
+        "tr": "Jungle Gem: Block Puzzle"
+      },
+      "description": {
+        "en": "💎 **Jungle Gem: Block Puzzle – Ormanın Mücevherlerini Keşfet!** 🌿\n\nRenkli mücevherlerle dolu büyülü bir orman macerasına hazır mısın?\n\nJungle Gem: Block Puzzle, klasik blok bulmaca eğlencesini tropikal ormanların büyüleyici atmosferiyle birleştiren, hem rahatlatıcı hem de strateji gerektiren bir bulmaca oyunudur.\n\nParlak mücevher bloklarını 8×8 oyun tahtasına yerleştir, satırları ve sütunları tamamlayarak temizle, yüksek puanlar kazan ve birbirinden farklı dünyaları keşfet!\n\n🌴 **5 BÜYÜLEYİCİ DÜNYA, 50 HEYECAN VERİCİ BÖLÜM**\n\nHer dünyada yeni hedefler ve farklı zorluklar seni bekliyor!\n\n🌿 **Zümrüt Ormanı:** Yemyeşil doğanın içinde ilk bulmacalarını çöz.\n\n💙 **Safir Mağarası:** Parlayan mavi kristaller arasında stratejini geliştir.\n\n💜 **Ametist Tapınağı:** Gizemli tapınakta zorlu görevlerle karşılaş.\n\n🏆 **Altın Harabeler:** Antik kalıntılarda ustalığını göster.\n\n❤️ **Yakut Krallığı:** En zorlu bulmacalarda becerilerini kanıtla.\n\n⭐ **YILDIZLARI TOPLA, USTALIĞINI GÖSTER**\n\nBölümlerde hedefleri tamamla, yüksek puanlara ulaş ve üç yıldızı kazan!\n\nÜç yıldızla yetinme! Daha yüksek skorlar elde ederek PRO ve EFSANE ustalık derecelerine ulaşmaya çalış.\n\n🧩 **ÜÇ FARKLI OYUN MODU**\n\n**Klasik Mod:** Süre baskısı olmadan blokları yerleştir, satırları temizle ve kendi rekorunu kır.\n\n**Bölümler:** Beş farklı dünyada toplam 50 bölümün hedeflerini tamamla.\n\n**Günlük Bulmaca:** Her gün yeni bir bulmacayla kendini dene.\n\n⚡ **ÖZEL GÜÇLENDİRİCİLER**\n\nZorlu anlarda kullanabileceğin yardımcılar:\n\n🔨 Çekiç – Tahtadaki bir hücreyi temizle.\n\n🔄 Yenile – Blok seçeneklerini değiştir.\n\n💣 Bomba – 3×3 alandaki blokları temizle.\n\n🎮 **NASIL OYNANIR?**\n\n• Mücevher bloklarını oyun tahtasına sürükleyip bırak.\n\n• Yatay veya dikey satırları doldurarak temizle.\n\n• Birden fazla satırı aynı anda temizleyerek kombolar oluştur.\n\n• Hamlelerini planla ve mümkün olduğunca yüksek puan kazan.\n\n• Yeni bölümlerin kilidini aç ve yıldızlarını topla.\n\n✨ **JUNGLE GEM'İ NEDEN SEVECEKSİN?**\n\n🌿 Renkli tropikal orman atmosferi\n\n💎 Parlak mücevher blokları ve canlı efektler\n\n🧠 Strateji ve dikkat gerektiren bulmacalar\n\n⭐ Yıldızlar, rekorlar ve ustalık dereceleri\n\n🏝️ Beş farklı dünyada ilerleme heyecanı\n\n📅 Günlük bulmaca mücadeleleri\n\n🎵 Keyifli müzikler ve oyun efektleri\n\nİster kısa bir mola vermek ister uzun süre kendi rekorunu geliştirmek iste, Jungle Gem sana eğlenceli bir blok bulmaca deneyimi sunar.\n\n💎 **Mücevherleri yerleştir, satırları temizle ve ormanın efsanesi ol!**\n\nJungle Gem: Block Puzzle macerasına hemen katıl!",
+        "tr": "💎 **Jungle Gem: Block Puzzle – Ormanın Mücevherlerini Keşfet!** 🌿\n\nRenkli mücevherlerle dolu büyülü bir orman macerasına hazır mısın?\n\nJungle Gem: Block Puzzle, klasik blok bulmaca eğlencesini tropikal ormanların büyüleyici atmosferiyle birleştiren, hem dağıtan hem de stratejik olarak bir bulmaca oyunudur.\n\nParlak bloklarını 8×8 oyun tahtasına yerleştir, satırları ve sütunları tamamlayarak temizle, yüksek puanlar kazan ve birbirinden farklı dünyaları keşfet!\n\n🌴 **5 BÜYÜLEYİCİ DÜNYA, 50 HEYECAN VERICI BÖLÜM**\n\nOnun dünyasında yeni hedefler ve farklı zorluklar seni bekliyor!\n\n🌿 **Zümrüt Ormanı:** Yemyeşil doğa içindeki ilk bulmacalarını çözer.\n\n💙 **Safir Mağarası:** Parlayan mavi kristaller arasında stratejini geliştir.\n\n💜 **Ametist Tapınağı:** Gizemli tapınakta zorlu görevlerle karşılaşılır.\n\n🏆 **Altın Harabeler:** Antik birikimlerde ustalığını göster.\n\n❤️ **Yakut Krallığı:** En zorlu bulmacalarda yetenekleri kanıtla.\n\n⭐ **YILDIZLARI TOPLA, USTALIĞINI GÖSTER**\n\nBölümlerde gol tamamlandı, yüksek puanlara ulaşıldı ve üç yıldızlı kazanıldı!\n\nÜç yıldızla yetinme! Daha yüksek skorlar elde ederek PRO ve EFSANE ustalık derecelerine ulaşmaya çalışın.\n\n🧩 **ÜÇ FARKLI OYUN MODU**\n\n**Klasik Mod:** Süre baskısı olmadan blokları yerleştir, satırları temizle ve kendi rekorunu kır.\n\n**Bölümler:** Beş farklı dünyada toplam 50 bölüm hedeflerini tamamladı.\n\n**Günlük Bulmaca:** Her gün yeni bir bulmacayla kendini dene.\n\n⚡ **ÖZEL GÜÇLENDİRİCİLER**\n\nZorlu anlarda kullanabileceğin yardımcılar:\n\n🔨 Çekiç – Tahtadaki bir hücreyi temizleyin.\n\n🔄 Yenile – Blok oranları değiştirilir.\n\n💣 Bomba – 3×3 alanındaki blokları temizleyin.\n\n🎮 **NASIL OYNANIR?**\n\n• Mücevher bloklarını oyun tahtasına sürükleyip bırakın.\n\n• Yatay veya dikey satırları doldurarak temizleyin.\n\n• Birden fazla satır aynı anda temizleyerek kombolar oluştur.\n\n• Hamlelerini planla ve mümkün olduğunca yüksek puan kazanır.\n\n• Yeni bölümlerin kilidini aç ve yıldızlarını topla.\n\n✨ **JUNGLE GEM'İ NEDEN SEVECEKSİN?**\n\n🌿 Renkli tropikal orman atmosferi\n\n💎Parlak mücevher blokları ve canlı efektler\n\n🧠 Stratejik ve dikkat temelli bulmacalar\n\n⭐ Yıldızlar, rekorlar ve ustalık dereceleri\n\n🏝️ Beş farklı dünyada ilerleme heyecanı\n\n📅 Günlük bulmaca mücadeleleri\n\n🎵 Keyifli müzikler ve oyun deneyimi\n\nİster kısa bir mola vermek ister uzun süre kendi rekorunu yaymak iste, Jungle Gem sana eğlenceli bir blok bulmaca deneyimi sunar.\n\n💎 **Mücevherleri yerleştir, satırları temizle ve ormanın efsanesi ol!**\n\nJungle Gem: Block Puzzle macerasına hemen katılın!"
+      },
+      "category": "games",
+      "url": "https://play.google.com/store/apps/details?id=com.mzgstudio.blockpuzzle",
+      "icon": {
+        "src": "/products/jungle-gem/googlePlay/icon-72a5ed4ac6decbe3.webp",
+        "width": 512,
+        "height": 512
+      },
+      "screenshots": [
+        {
+          "src": "/products/jungle-gem/googlePlay/screen-8af4eb64b6db22d7.webp",
+          "width": 608,
+          "height": 1080,
+          "alt": {
+            "en": "Jungle Gem: Block Puzzle Android screenshot 1",
+            "tr": "Jungle Gem: Block Puzzle Android ekran görüntüsü 1"
+          }
+        },
+        {
+          "src": "/products/jungle-gem/googlePlay/screen-526047b9d4f864c0.webp",
+          "width": 608,
+          "height": 1080,
+          "alt": {
+            "en": "Jungle Gem: Block Puzzle Android screenshot 2",
+            "tr": "Jungle Gem: Block Puzzle Android ekran görüntüsü 2"
+          }
+        },
+        {
+          "src": "/products/jungle-gem/googlePlay/screen-125feec8096d4092.webp",
+          "width": 608,
+          "height": 1080,
+          "alt": {
+            "en": "Jungle Gem: Block Puzzle Android screenshot 3",
+            "tr": "Jungle Gem: Block Puzzle Android ekran görüntüsü 3"
+          }
+        },
+        {
+          "src": "/products/jungle-gem/googlePlay/screen-993e9d46fa6ebe4a.webp",
+          "width": 608,
+          "height": 1080,
+          "alt": {
+            "en": "Jungle Gem: Block Puzzle Android screenshot 4",
+            "tr": "Jungle Gem: Block Puzzle Android ekran görüntüsü 4"
+          }
+        }
+      ]
+    },
+    "com.rotawide.app": {
+      "id": "com.rotawide.app",
+      "name": {
+        "en": "RotaWide",
+        "tr": "RotaWide"
+      },
+      "description": {
+        "en": "Discover new places, create your own travel routes, and plan your next adventure with RotaWide.\n\nDiscover New Destinations\n\nExplore cities, natural attractions, landmarks, and interesting places worth visiting. Find new destinations and get inspired for your next trip.\n\nCreate Your Own Routes\n\nCreate day trips or multi-day travel routes. Choose the places you want to visit and organize your journey around your own plans.\n\nOrganize Your Travel Plans\n\nBring the places you want to visit together in a single route. Set your travel dates and keep your itinerary organized in one place.\n\nAdd Routes to Your Calendar\n\nAdd your routes to your device calendar and keep your travel plans together with your daily schedule.\n\nGet Inspired by the Community\n\nDiscover routes created by other users, find new travel ideas, and explore different destinations through the experiences of the community.\n\nShare Your Experiences\n\nAdd photos, comments, and reviews to routes and share your travel experiences with other users.\n\nRotaWide brings travel discovery and trip planning together in one place, helping you discover new destinations and create your own travel experiences.",
+        "tr": "RotaWide ile yeni yerler keşfedin, kendi seyahat rotalarınızı oluşturun ve bir sonraki maceranızı planlayın.\n\nYeni Destinasyonlar Keşfedin\n\nŞehirleri, doğal güzellikleri, turistik noktaları ve keşfedilmeye değer yerleri keşfedin. Seyahatiniz için ilham veren yeni destinasyonlar bulun.\n\nKendi Rotalarınızı Oluşturun\n\nGünübirlik veya çok günlük seyahat rotaları oluşturun. Ziyaret etmek istediğiniz yerleri seçin ve seyahatinizi kendi planınıza göre düzenleyin.\n\nSeyahat Planınızı Düzenleyin\n\nZiyaret etmek istediğiniz noktaları tek bir rota altında organize edin. Seyahatinizin başlangıç ve bitiş tarihlerini belirleyerek planınızı kolayca takip edin.\n\nTakviminize Ekleyin\n\nOluşturduğunuz rotaları cihazınızın takvimine ekleyerek seyahat planınızı günlük programınızla birlikte takip edin.\n\nTopluluktan İlham Alın\n\nDiğer kullanıcıların oluşturduğu rotaları keşfedin, yeni seyahat fikirleri bulun ve farklı destinasyonlar hakkında ilham alın.\n\nDeneyimlerinizi Paylaşın\n\nRotalara fotoğraf, yorum ve değerlendirme ekleyerek seyahat deneyimlerinizi diğer kullanıcılarla paylaşın.\n\nRotaWide, seyahat keşfini ve planlamasını tek bir yerde birleştirerek yeni yerler bulmanıza ve kendi seyahat deneyiminizi oluşturmanıza yardımcı olur."
+      },
+      "category": "apps",
+      "url": "https://play.google.com/store/apps/details?id=com.rotawide.app",
+      "icon": {
+        "src": "/products/rotawide/googlePlay/icon-0e1b987838f89c85.webp",
+        "width": 512,
+        "height": 512
+      },
+      "screenshots": [
+        {
+          "src": "/products/rotawide/googlePlay/screen-9b2a13d91fb963ec.webp",
+          "width": 622,
+          "height": 698,
+          "alt": {
+            "en": "RotaWide Android screenshot 1",
+            "tr": "RotaWide Android ekran görüntüsü 1"
+          }
+        },
+        {
+          "src": "/products/rotawide/googlePlay/screen-a9f1576b91587885.webp",
+          "width": 622,
+          "height": 698,
+          "alt": {
+            "en": "RotaWide Android screenshot 2",
+            "tr": "RotaWide Android ekran görüntüsü 2"
+          }
+        },
+        {
+          "src": "/products/rotawide/googlePlay/screen-4474c0a45df55ebf.webp",
+          "width": 622,
+          "height": 698,
+          "alt": {
+            "en": "RotaWide Android screenshot 3",
+            "tr": "RotaWide Android ekran görüntüsü 3"
+          }
+        },
+        {
+          "src": "/products/rotawide/googlePlay/screen-1d7597c889b936ac.webp",
+          "width": 622,
+          "height": 698,
+          "alt": {
+            "en": "RotaWide Android screenshot 4",
+            "tr": "RotaWide Android ekran görüntüsü 4"
+          }
+        }
+      ]
+    },
+    "com.yonababy.app": {
+      "id": "com.yonababy.app",
+      "name": {
+        "en": "YonaBaby: Gebelik Takibi",
+        "tr": "YonaBaby: Gebelik Takibi"
+      },
+      "description": {
+        "en": "**YonaBaby – Pregnancy and Spiritual Journey**\n\nExperience your pregnancy journey with love, knowledge, and peace! 💗\n\nYonaBaby is an app for expectant mothers where you can track your baby's development week by week, discover daily content about your pregnancy, and access content to accompany your spiritual journey.\n\n🤰 **PREGNANCY TRACKING**\n\nTrack your pregnancy week, discover your baby's development, and learn what awaits you during this special period. Prepare more consciously for each week with content about your pregnancy.\n\n👶 **BABY'S DEVELOPMENT**\n\nDiscover your baby's weekly development. Learn about the important stages of your pregnancy journey and experience the excitement of each new week.\n\n🌸 **YOUR DAILY GUIDE**\n\nLearn new information every day with content relevant to your pregnancy. Discover suggestions that support you in taking time for yourself, resting, and enjoying this special period.\n\n🤍 **SPIRITUAL JOURNEY**\n\nAdd spiritual meaning to your pregnancy journey. Set aside peaceful moments for yourself with prayers, verses, intentions, and contemplation. Nourish feelings of gratitude, patience, and hope with daily spiritual content.\n\n📿 **DIVINE REMEMBRANCE COUNTER**\n\nCreate your own divine remembrance routine, set your goals, and easily count your recitations. Maintain your spiritual routine at a pace that suits you.\n\n📔 **MEMORIES AND JOURNAL**\n\nRecord your feelings, thoughts, and moments you don't want to forget in your journal during this special period. Collect unique memories of your pregnancy journey.\n\n👩‍👩‍👧 **MOTHERS' COMMUNITY**\n\nCome together with expectant mothers going through similar processes, share your experiences, and become part of the community. Ask your questions, explore different experiences, and don't feel alone on this journey.\n\n✨ **WHY YONABABY?**\n\n- Pregnancy week and baby development tracking\n- Daily pregnancy content\n- Prayer, verse, and spiritual reflection content\n- Zikr counter and personal dhikr goals\n- Personal journal and memory area\n- Community experience for expectant mothers\n\nEvery pregnancy journey is unique. YonaBaby is here to help you access information, dedicate time to yourself, and make space for your spiritual world on this journey.\n\n**With YonaBaby, a new discovery every week, special time dedicated to yourself and your baby every day.** 💕\n\n*Note: The content on YonaBaby is for general information and personal support purposes only; it does not replace medical diagnosis, treatment, or doctor's advice. You should consult a healthcare professional for pregnancy-related health questions.*",
+        "tr": "**YonaBaby – Gebelik ve Manevi Yolculuk**\n\nGebelik yolculuğunu sevgi, bilgi ve huzurla yaşa! 💗\n\nYonaBaby, bebeğinin gelişimini hafta hafta takip edebileceğin, gebelik sürecine dair günlük içerikler keşfedebileceğin ve manevi yolculuğuna eşlik edecek içeriklere ulaşabileceğin bir anne adayı uygulamasıdır.\n\n🤰 **GEBELİK TAKİBİ**\n\nGebelik haftanı takip et, bebeğinin gelişimini keşfet ve bu özel dönemde seni nelerin beklediğini öğren. Gebelik sürecine dair içeriklerle her haftaya daha bilinçli hazırlan.\n\n👶 **BEBEĞİNİN GELİŞİMİ**\n\nBebeğinin haftalık gelişimini keşfet. Gebelik yolculuğundaki önemli aşamaları öğren ve her yeni haftanın heyecanını yaşa.\n\n🌸 **GÜNLÜK REHBERİN**\n\nHer gün gebelik sürecine uygun içeriklerle yeni bilgiler edin. Kendine zaman ayırmanı, dinlenmeni ve bu özel dönemin tadını çıkarmanı destekleyen öneriler keşfet.\n\n🤍 **MANEVİ YOLCULUK**\n\nGebelik yolculuğuna manevi bir anlam kat. Dua, ayet, niyet ve düşünme içerikleriyle kendine huzurlu anlar ayır. Günlük manevi içeriklerle şükür, sabır ve umut duygularını besle.\n\n📿 **ZİKİRMATİK**\n\nKendi zikir rutinini oluştur, hedeflerini belirle ve zikirlerini kolayca say. Sana uygun bir tempoda manevi rutinini sürdür.\n\n📔 **ANILARIN VE GÜNLÜĞÜN**\n\nBu özel dönemde hissettiklerini, düşüncelerini ve unutmak istemediğin anları günlüğüne kaydet. Gebelik yolculuğunun sana özel hatıralarını biriktir.\n\n👩‍👩‍👧 **ANNE TOPLULUĞU**\n\nBenzer süreçlerden geçen anne adaylarıyla bir araya gel, deneyimlerini paylaş ve topluluğun bir parçası ol. Sorularını sor, farklı deneyimleri keşfet ve kendini bu yolculukta yalnız hissetme.\n\n✨ **NEDEN YONABABY?**\n\n- Gebelik haftası ve bebek gelişimi takibi\n- Günlük gebelik içerikleri\n- Dua, ayet ve manevi düşünce içerikleri\n- Zikirmatik ve kişisel zikir hedefleri\n- Kişisel günlük ve anı alanı\n- Anne adayları için topluluk deneyimi\n\nHer gebelik yolculuğu kendine özeldir. YonaBaby, bu yolculukta bilgiye ulaşmana, kendine zaman ayırmana ve manevi dünyana yer açmana yardımcı olmak için yanında.\n\n**YonaBaby ile her hafta yeni bir keşif, her gün kendine ve bebeğine ayırdığın özel bir zaman.** 💕\n\n*Bilgilendirme: YonaBaby'deki içerikler genel bilgilendirme ve kişisel destek amacı taşır; tıbbi tanı, tedavi veya doktor önerisinin yerine geçmez. Gebelikle ilgili sağlık sorularında sağlık uzmanına danışmalısın.*"
+      },
+      "category": "apps",
+      "url": "https://play.google.com/store/apps/details?id=com.yonababy.app",
+      "icon": {
+        "src": "/products/yonababy/googlePlay/icon-47e4a16ad340bfd4.webp",
+        "width": 512,
+        "height": 512
+      },
+      "screenshots": [
+        {
+          "src": "/products/yonababy/googlePlay/screen-87e6dc2fa630639a.webp",
+          "width": 400,
+          "height": 756,
+          "alt": {
+            "en": "YonaBaby: Gebelik Takibi Android screenshot 1",
+            "tr": "YonaBaby: Gebelik Takibi Android ekran görüntüsü 1"
+          }
+        },
+        {
+          "src": "/products/yonababy/googlePlay/screen-bbf4584fd99f0839.webp",
+          "width": 345,
+          "height": 756,
+          "alt": {
+            "en": "YonaBaby: Gebelik Takibi Android screenshot 2",
+            "tr": "YonaBaby: Gebelik Takibi Android ekran görüntüsü 2"
+          }
+        },
+        {
+          "src": "/products/yonababy/googlePlay/screen-a103641fef410392.webp",
+          "width": 372,
+          "height": 756,
+          "alt": {
+            "en": "YonaBaby: Gebelik Takibi Android screenshot 3",
+            "tr": "YonaBaby: Gebelik Takibi Android ekran görüntüsü 3"
+          }
+        },
+        {
+          "src": "/products/yonababy/googlePlay/screen-75009f5c97bb4c91.webp",
+          "width": 372,
+          "height": 756,
+          "alt": {
+            "en": "YonaBaby: Gebelik Takibi Android screenshot 4",
+            "tr": "YonaBaby: Gebelik Takibi Android ekran görüntüsü 4"
+          }
+        }
+      ]
+    }
+  },
+  "appStore": {
+    "6827946788": {
+      "id": "6827946788",
+      "url": "https://apps.apple.com/tr/app/namaz-vakti-ezan-ve-kuran/id6827946788?uo=4",
+      "category": "apps",
+      "name": {
+        "en": "Namaz Vakti: Ezan ve Kuran",
+        "tr": "Namaz Vakti: Ezan ve Kuran"
+      },
+      "description": {
+        "en": "Namaz Vakti - Doğru Vakit, Huzurlu Günler\n\nNamaz vakitlerini takip etmek, kıble yönünü bulmak ve Kur'an-ı Kerim'e ulaşmak artık çok kolay.\n\nNamaz Vakti, günlük ibadetlerinizi düzenli takip edebilmeniz için tasarlanmış, sade ve kullanışlı bir uygulamadır.\n\nNAMAZ VAKİTLERİ\n\nİmsak, Güneş, Öğle, İkindi, Akşam ve Yatsı vakitlerini görüntüleyin.\nBulunduğunuz şehre göre namaz saatlerini takip edin.\nBir sonraki namaz vaktine kalan süreyi görün.\n31 günlük namaz vakti takvimine ulaşın.\nGünlük namaz saatlerini pratik şekilde kontrol edin.\n\nKUR'AN-I KERİM\n\nKur'an-ı Kerim surelerini inceleyin.\nSureler arasında kolayca arama yapın.\nKur'an surelerini sesli dinleyin.\nSade ve anlaşılır arayüzle Kur'an içeriklerine ulaşın.\n\nKIBLE PUSULASI\n\nKıble yönünü pusula yardımıyla bulun.\nBulunduğunuz konuma göre kıble açısını görüntüleyin.\nKolay anlaşılır yönlendirmelerden yararlanın.\n\nNAMAZ VAKTİ BİLDİRİMLERİ\n\nNamaz vakitlerini bildirimlerle takip edin.\nBildirim tercihlerinizi özelleştirin.\nUygulama içindeki bildirim sesleri arasından seçim yapın.\nGünün ayeti bildirimleriyle manevi hatırlatmalar alın.\n\nSADE VE KULLANIŞLI TASARIM\n\nModern ve anlaşılır kullanıcı arayüzü.\nNamaz vakitlerine hızlı erişim.\nKolay şehir ve ilçe seçimi.\nİhtiyacınız olan dini bilgilere tek uygulamadan erişim.\n\nDoğru Vakit, Huzurlu Günler.\n\nNamaz Vakti ile günlük ibadetlerinizi takip edin, Kur'an-ı Kerim'e ulaşın ve kıble yönünüzü kolayca bulun.\n\nNamaz Vakti uygulamasını hemen indirin.",
+        "tr": "Namaz Vakti - Doğru Vakit, Huzurlu Günler\n\nNamaz vakitlerini takip etmek, kıble yönünü bulmak ve Kur'an-ı Kerim'e ulaşmak artık çok kolay.\n\nNamaz Vakti, günlük ibadetlerinizi düzenli takip edebilmeniz için tasarlanmış, sade ve kullanışlı bir uygulamadır.\n\nNAMAZ VAKİTLERİ\n\nİmsak, Güneş, Öğle, İkindi, Akşam ve Yatsı vakitlerini görüntüleyin.\nBulunduğunuz şehre göre namaz saatlerini takip edin.\nBir sonraki namaz vaktine kalan süreyi görün.\n31 günlük namaz vakti takvimine ulaşın.\nGünlük namaz saatlerini pratik şekilde kontrol edin.\n\nKUR'AN-I KERİM\n\nKur'an-ı Kerim surelerini inceleyin.\nSureler arasında kolayca arama yapın.\nKur'an surelerini sesli dinleyin.\nSade ve anlaşılır arayüzle Kur'an içeriklerine ulaşın.\n\nKIBLE PUSULASI\n\nKıble yönünü pusula yardımıyla bulun.\nBulunduğunuz konuma göre kıble açısını görüntüleyin.\nKolay anlaşılır yönlendirmelerden yararlanın.\n\nNAMAZ VAKTİ BİLDİRİMLERİ\n\nNamaz vakitlerini bildirimlerle takip edin.\nBildirim tercihlerinizi özelleştirin.\nUygulama içindeki bildirim sesleri arasından seçim yapın.\nGünün ayeti bildirimleriyle manevi hatırlatmalar alın.\n\nSADE VE KULLANIŞLI TASARIM\n\nModern ve anlaşılır kullanıcı arayüzü.\nNamaz vakitlerine hızlı erişim.\nKolay şehir ve ilçe seçimi.\nİhtiyacınız olan dini bilgilere tek uygulamadan erişim.\n\nDoğru Vakit, Huzurlu Günler.\n\nNamaz Vakti ile günlük ibadetlerinizi takip edin, Kur'an-ı Kerim'e ulaşın ve kıble yönünüzü kolayca bulun.\n\nNamaz Vakti uygulamasını hemen indirin."
+      },
+      "icon": {
+        "src": "/products/namaz-vakti/appStore/icon-11681a48b720d55b.webp",
+        "width": 512,
+        "height": 512
+      },
+      "screenshots": [
+        {
+          "src": "/products/namaz-vakti/appStore/screen-57477dcb17313f7c.webp",
+          "width": 320,
+          "height": 148,
+          "alt": {
+            "en": "Namaz Vakti: Ezan ve Kuran iOS screenshot 1",
+            "tr": "Namaz Vakti: Ezan ve Kuran iOS ekran görüntüsü 1"
+          }
+        },
+        {
+          "src": "/products/namaz-vakti/appStore/screen-a4c1b70fcb432aae.webp",
+          "width": 320,
+          "height": 148,
+          "alt": {
+            "en": "Namaz Vakti: Ezan ve Kuran iOS screenshot 2",
+            "tr": "Namaz Vakti: Ezan ve Kuran iOS ekran görüntüsü 2"
+          }
+        },
+        {
+          "src": "/products/namaz-vakti/appStore/screen-c875e7249af4073d.webp",
+          "width": 320,
+          "height": 148,
+          "alt": {
+            "en": "Namaz Vakti: Ezan ve Kuran iOS screenshot 3",
+            "tr": "Namaz Vakti: Ezan ve Kuran iOS ekran görüntüsü 3"
+          }
+        },
+        {
+          "src": "/products/namaz-vakti/appStore/screen-001d4e298ea53f59.webp",
+          "width": 320,
+          "height": 148,
+          "alt": {
+            "en": "Namaz Vakti: Ezan ve Kuran iOS screenshot 4",
+            "tr": "Namaz Vakti: Ezan ve Kuran iOS ekran görüntüsü 4"
+          }
+        }
+      ]
+    }
+  }
+}
