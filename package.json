@@ -10,7 +10,13 @@
     "build": "turbo run build",
     "sync:stores": "pnpm --filter @mzg/web sync:stores",
     "test:seo": "pnpm --filter @mzg/web test:seo",
-    "seed:sql": "tsx scripts/seed.ts"
+    "seed:sql": "pnpm --filter @mzg/web exec node scripts/prepare-snapshot.mjs && tsx scripts/seed.ts"
   },
-  "devDependencies": {"turbo":"^2.8.0","tsx":"^4.23.15","eslint":"^9.0.0","typescript-eslint":"^8.0.0","typescript":"^5.9.0"}
+  "devDependencies": {
+    "turbo": "^2.8.0",
+    "tsx": "^4.23.15",
+    "eslint": "^9.0.0",
+    "typescript-eslint": "^8.0.0",
+    "typescript": "^5.9.0"
+  }
 }

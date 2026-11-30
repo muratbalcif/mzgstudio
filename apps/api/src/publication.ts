@@ -5,7 +5,7 @@ import { list, mutate, unpack, type Api, type Row } from "./repository";
 export const publicationRoutes = new Hono<Api>();
 
 export async function activeSnapshot(env: Env) {
-  const row = await env.DB.prepare("SELECT id,snapshot FROM publication_jobs WHERE status='SUCCEEDED' ORDER BY updated_at DESC LIMIT 1").first<{id:string;snapshot:string}>();
+  const row = await env.DB.prepare("SELECT id,snapshot FROM publication_jobs WHERE status='SUCCEEDED' ORDER BY rowid DESC LIMIT 1").first<{id:string;snapshot:string}>();
   return row ? { id:row.id, ...JSON.parse(row.snapshot) } as Snapshot : undefined;
 }
 
@@ -19,24 +19,27 @@ interface Snapshot {
 }
 
 async function snapshot(env: Env) {
-  const [products, legalRows, settings, sellers, media, social] = await Promise.all([
-    list(env.DB,"SELECT * FROM products WHERE status='PUBLISHED' AND deleted_at IS NULL ORDER BY display_order,id"),
-    list(env.DB,"SELECT p.slug,d.kind,v.payload FROM legal_documents d JOIN products p ON p.id=d.product_id JOIN legal_document_versions v ON v.id=d.published_version_id WHERE p.status='PUBLISHED' AND p.deleted_at IS NULL"),
-    env.DB.prepare("SELECT payload FROM site_settings WHERE id='global'").first<{payload:string}>(),
-    list(env.DB,"SELECT s.* FROM ad_sellers s JOIN ad_networks n ON n.id=s.network_id WHERE s.enabled=1 AND s.verified=1 AND n.enabled=1 ORDER BY s.domain,s.publisher_id"),
-    list(env.DB,"SELECT DISTINCT m.id,m.mime,m.width,m.height,m.alt FROM media_assets m JOIN product_media pm ON pm.asset_id=m.id JOIN products p ON p.id=pm.product_id WHERE p.status='PUBLISHED' AND p.deleted_at IS NULL AND m.deleted_at IS NULL"),
-    list(env.DB,"SELECT label,url FROM social_links ORDER BY display_order,id"),
-  ]);
+  const db=env.DB;
+  const [products, legalRows, settingsRows, sellers, media, social]=(await db.batch<Row>([
+    db.prepare("SELECT * FROM products WHERE status='PUBLISHED' AND deleted_at IS NULL ORDER BY display_order,id"),
+    db.prepare("SELECT p.slug,d.kind,v.payload,v.version FROM legal_documents d JOIN products p ON p.id=d.product_id JOIN legal_document_versions v ON v.id=d.published_version_id WHERE p.status='PUBLISHED' AND p.deleted_at IS NULL"),
+    db.prepare("SELECT payload FROM site_settings WHERE id='global'"),
+    db.prepare("SELECT s.* FROM ad_sellers s JOIN ad_networks n ON n.id=s.network_id WHERE s.enabled=1 AND s.verified=1 AND n.enabled=1 ORDER BY s.domain,s.publisher_id"),
+    db.prepare("SELECT DISTINCT m.id,m.mime,m.width,m.height,m.alt FROM media_assets m JOIN product_media pm ON pm.asset_id=m.id JOIN products p ON p.id=pm.product_id WHERE p.status='PUBLISHED' AND p.deleted_at IS NULL AND m.deleted_at IS NULL"),
+    db.prepare("SELECT label,url FROM social_links ORDER BY display_order,id"),
+  ])).map(({results})=>results);
+  const [settings]=settingsRows;
   if (!products.length) throw new Error("NO_PUBLISHED_PRODUCTS");
   const legal: Record<string, Record<string, Row>> = Object.create(null);
   for (const row of legalRows) {
     const slug = String(row.slug);
     legal[slug] ??= Object.create(null);
-    legal[slug][String(row.kind)] = JSON.parse(String(row.payload));
+    const { body, effective, updated, sourceUpdated, sources, review } = JSON.parse(String(row.payload));
+    legal[slug][String(row.kind)] = { body, effective, updated, sourceUpdated, sources, review, version: String(row.version) };
   }
   return {
     products: products.map((row) => unpack(row).payload), legal,
-    settings: { ...(settings ? JSON.parse(settings.payload) : {}), social },
+    settings: { ...(settings ? JSON.parse(String(settings.payload)) : {}), social },
     media: media.map((item) => ({ ...item, alt: JSON.parse(String(item.alt)) })),
     appAds: sellers.map((row) => [row.domain,row.publisher_id,row.relationship,row.certification].filter(Boolean).join(", ")).join("\n") + (sellers.length ? "\n" : ""),
   };

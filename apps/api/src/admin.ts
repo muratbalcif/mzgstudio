@@ -7,9 +7,10 @@ import { list, mutate, pagination, type Api, type C } from "./repository";
 
 export const adminRoutes = new Hono<Api>();
 adminRoutes.get("/me",(c)=>c.json(c.get("actor")));
+adminRoutes.get("/session",(c)=>c.env.ADMIN_ORIGIN ? c.redirect(c.env.ADMIN_ORIGIN,303) : c.json({error:"UNCONFIGURED"},503));
 adminRoutes.get("/dashboard",async(c)=>{
   const db=c.env.DB;
-  const [products,messages,stores,publications,activity,views,clicks]=await Promise.all([
+  const [products,messages,stores,publications,activity,views,clicks,unread]=await Promise.all([
     list(db,"SELECT category,status,count(*) count FROM products WHERE deleted_at IS NULL GROUP BY category,status"),
     list(db,"SELECT id,subject,status,created_at FROM contact_messages ORDER BY created_at DESC LIMIT 6"),
     list(db,"SELECT id,status,created_at FROM store_sync_jobs ORDER BY created_at DESC LIMIT 5"),
@@ -17,9 +18,10 @@ adminRoutes.get("/dashboard",async(c)=>{
     list(db,"SELECT action,resource,created_at FROM audit_logs ORDER BY created_at DESC LIMIT 8"),
     list(db,"SELECT coalesce(sum(count),0) total FROM page_views"),
     list(db,"SELECT coalesce(sum(count),0) total FROM outbound_clicks WHERE kind!='contact'"),
+    list(db,"SELECT count(*) total FROM contact_messages WHERE status='NEW'"),
   ]);
   const platforms=await list(db,"SELECT x.value platform,count(*) count FROM products,json_each(payload,'$.platforms') x WHERE deleted_at IS NULL AND status!='ARCHIVED' GROUP BY x.value");
-  return c.json({products,messages,stores,publications,activity,views:views[0].total,clicks:clicks[0].total,platforms});
+  return c.json({products,messages,stores,publications,activity,views:views[0].total,clicks:clicks[0].total,unread:unread[0].total,platforms});
 });
 adminRoutes.get("/messages",async(c)=>{
   const {q,limit,offset}=pagination(c), status=c.req.query("status") ?? "";
@@ -49,7 +51,25 @@ adminRoutes.get("/analytics",async(c)=>{
     const quote=(value:unknown)=>'"'+String(value ?? "").replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"';
     return c.text(["day,type,path,product,source,platform,count",...views.map(v=>[v.day,"view",v.path,v.product_slug,v.source,v.platform,v.count].map(quote).join(",")),...clicks.map(v=>[v.day,v.kind,"",v.product_slug,"","",v.count].map(quote).join(","))].join("\n"),200,{"Content-Type":"text/csv","Content-Disposition":"attachment; filename=mzg-analytics.csv"});
   }
-  return c.json({views,clicks});
+  const grouping=z.enum(["day","week","month"]).catch("day").parse(c.req.query("group"));
+  function period(day:string){
+    if(grouping==="month")return day.slice(0,7);
+    if(grouping==="day")return day;
+    const date=new Date(day+"T00:00:00Z");
+    date.setUTCDate(date.getUTCDate()-((date.getUTCDay()+6)%7));
+    return date.toISOString().slice(0,10);
+  }
+  const grouped=new Map<string,{period:string;views:number;clicks:number}>();
+  for(const [field,entries] of [["views",views],["clicks",clicks]] as const){
+    for(const row of entries){
+      const key=period(String(row.day));
+      const entry=grouped.get(key)??{period:key,views:0,clicks:0};
+      entry[field]+=Number(row.count);
+      grouped.set(key,entry);
+    }
+  }
+  const trends=[...grouped.values()].sort((a,b)=>a.period.localeCompare(b.period));
+  return c.json({views,clicks,trends});
 });
 adminRoutes.get("/settings",async(c)=>{
   const row=await c.env.DB.prepare("SELECT payload FROM site_settings WHERE id='global'").first<{payload:string}>();

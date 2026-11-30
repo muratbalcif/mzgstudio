@@ -39,7 +39,7 @@ export function productRows(db: D1Database, productId: string, value: ProductInp
   }
   for (const [kind, assets] of [["icon", [value.iconAsset]], ["cover", [value.coverAsset]], ["screenshot", value.screenshotAssets]] as const) {
     for (const [index, asset] of assets.entries()) {
-      if (asset) statements.push(db.prepare("INSERT INTO product_media VALUES (?,?,?,?)").bind(productId, asset, kind, index));
+      if (asset) statements.push(db.prepare("INSERT INTO product_media VALUES (?,(SELECT id FROM media_assets WHERE id=? AND deleted_at IS NULL),?,?)").bind(productId, asset, kind, index));
     }
   }
   return statements;

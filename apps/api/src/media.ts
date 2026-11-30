@@ -52,7 +52,7 @@ mediaRoutes.delete("/:id",async(c)=>{
   const asset=c.req.param("id"), db=c.env.DB;
   const row=await db.prepare("SELECT object_key FROM media_assets WHERE id=? AND deleted_at IS NULL AND NOT EXISTS(SELECT 1 FROM product_media WHERE asset_id=?) AND NOT EXISTS(SELECT 1 FROM publication_jobs j,json_each(j.snapshot,'$.media') m WHERE json_extract(m.value,'$.id')=?)").bind(asset,asset,asset).first<{object_key:string}>();
   if(!row) return c.json({error:"REFERENCED_OR_MISSING"},409);
-  await mutate(c,"media","delete",asset,[db.prepare("UPDATE media_assets SET deleted_at=? WHERE id=? AND NOT EXISTS(SELECT 1 FROM product_media WHERE asset_id=?)").bind(now(),asset,asset)]);
+  await mutate(c,"media","delete",asset,[db.prepare("UPDATE media_assets SET deleted_at=? WHERE id=? AND NOT EXISTS(SELECT 1 FROM product_media WHERE asset_id=?) AND NOT EXISTS(SELECT 1 FROM publication_jobs j,json_each(j.snapshot,'$.media') m WHERE json_extract(m.value,'$.id')=?)").bind(now(),asset,asset,asset)]);
   // Retain the object until scheduled storage cleanup confirms the soft deletion.
   return c.json({ok:true});
 });

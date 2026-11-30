@@ -9,7 +9,7 @@ import { mediaRoutes } from "./media";
 import { productRoutes } from "./products";
 import { publicRoutes } from "./public";
 import { publicationRoutes, reconcile } from "./publication";
-import { storeRoutes } from "./stores";
+import { scheduleStoreSync, storeRoutes } from "./stores";
 import { authenticate, limit } from "./security";
 import type { Api } from "./repository";
 import { type Env } from "./env";
@@ -79,7 +79,11 @@ app.onError((error,c)=>{
 
 export default {
   fetch:app.fetch,
-  async scheduled(_controller:ScheduledController,env:Env){
+  async scheduled(controller:ScheduledController,env:Env){
+    if(controller.cron==="0 3 * * *"){
+      if(env.SCHEDULED_STORE_SYNC==="true")await scheduleStoreSync(env);
+      return;
+    }
     await Promise.all([reconcile(env),env.DB.batch([
       env.DB.prepare("DELETE FROM rate_limits WHERE expires_at<?").bind(Math.floor(Date.now()/1000)),
       env.DB.prepare("DELETE FROM event_dedup WHERE recorded_at<datetime('now','-2 days')"),

@@ -1,8 +1,10 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import { canOperate } from "@mzg/shared";
-import { id, now } from "./env";
-import { list, mutate, type Api } from "./repository";
+import { id, now, type Env } from "./env";
+import { inspectImage } from "./media";
+import { product } from "@mzg/validation";
+import { list, mutate, productRows, unpack, type Api, type C } from "./repository";
 
 const google="https://play.google.com";
 const appleArtist=6821360796;
@@ -66,36 +68,102 @@ storeRoutes.get("/",async(c)=>c.json({
   items:(await list(c.env.DB,"SELECT * FROM store_sync_jobs ORDER BY created_at DESC LIMIT 40")).map((row)=>({...row,payload:JSON.parse(String(row.payload))})),
   listings:(await list(c.env.DB,"SELECT id,product_id,store,external_id,updated_at FROM store_listings ORDER BY store,external_id")),
 }));
+export async function runStoreSync(env:Env, job:string) {
+  const [play,apple]=await Promise.allSettled([discoverPlay().then(async(ids)=>Promise.allSettled(ids.map(playListing))),appleListings()]);
+  const results:Listing[]=[];
+  let failed=0;
+  if(play.status==="fulfilled") for(const result of play.value) { if(result.status==="fulfilled") results.push(result.value); else failed++; }
+  else failed++;
+  if(apple.status==="fulfilled") results.push(...apple.value); else failed++;
+  await env.DB.prepare("UPDATE store_sync_jobs SET status=?,payload=?,updated_at=? WHERE id=? AND status='RUNNING'").bind(results.length ? failed?"PARTIAL":"READY":"FAILED",JSON.stringify({results,failed}),now(),job).run();
+}
+
+async function startSync(env:Env, actor:string|null) {
+  const job=id(), time=now(), db=env.DB;
+  await db.batch([
+    db.prepare("UPDATE store_sync_jobs SET status='FAILED',updated_at=? WHERE status='RUNNING' AND created_at<?").bind(time,new Date(Date.now()-10*60*1000).toISOString()),
+    db.prepare("INSERT INTO store_sync_jobs SELECT ?,'RUNNING','{}',?,? WHERE NOT EXISTS (SELECT 1 FROM store_sync_jobs WHERE status='RUNNING')").bind(job,time,time),
+    db.prepare("INSERT INTO audit_logs SELECT ?,?,'sync','stores',?,? WHERE changes()=1").bind(id(),actor,job,time),
+  ]);
+  const row=await db.prepare("SELECT id FROM store_sync_jobs WHERE id=?").bind(job).first();
+  return row ? job : undefined;
+}
+
+export async function scheduleStoreSync(env:Env) {
+  const job=await startSync(env,null);
+  if(job)await runStoreSync(env,job);
+}
+
 storeRoutes.post("/sync",async(c)=>{
   if(!canOperate(c.get("actor").role)) return c.json({error:"FORBIDDEN"},403);
-  const job=id(), start=now(), env=c.env;
-  const previous=await env.DB.prepare("SELECT id FROM store_sync_jobs WHERE status='RUNNING' AND created_at>? LIMIT 1").bind(new Date(Date.now()-10*60*1000).toISOString()).first();
-  if(previous) return c.json({error:"SYNC_IN_PROGRESS"},409);
-  await mutate(c,"stores","sync",job,[env.DB.prepare("INSERT INTO store_sync_jobs VALUES (?,'RUNNING','{}',?,?)").bind(job,start,start)]);
-  c.executionCtx.waitUntil((async()=>{
-    const [play,apple]=await Promise.allSettled([discoverPlay().then(async(ids)=>Promise.allSettled(ids.map(playListing))),appleListings()]);
-    const results:Listing[]=[];
-    let failed=0;
-    if(play.status==="fulfilled") for(const result of play.value) { if(result.status==="fulfilled") results.push(result.value); else failed++; }
-    else failed++;
-    if(apple.status==="fulfilled") results.push(...apple.value); else failed++;
-    await env.DB.prepare("UPDATE store_sync_jobs SET status=?,payload=?,updated_at=? WHERE id=?").bind(results.length ? failed?"PARTIAL":"READY":"FAILED",JSON.stringify({results,failed}),now(),job).run();
-  })());
+  const job=await startSync(c.env,c.get("actor").id);
+  if(!job) return c.json({error:"SYNC_IN_PROGRESS"},409);
+  c.executionCtx.waitUntil(runStoreSync(c.env,job));
   return c.json({id:job},202);
 });
+async function stageAsset(c:C, store:Listing["store"], productSlug:string, remote:string, alt:string) {
+  const url=new URL(remote);
+  const allowed = store==="googlePlay" ? ["play-lh.googleusercontent.com","lh3.googleusercontent.com"].includes(url.hostname) : /^is\d+-ssl\.mzstatic\.com$/.test(url.hostname);
+  if(url.protocol!=="https:" || !allowed || url.username || url.password || url.port) throw new Error("INVALID_STORE_ASSET");
+  const response=await fetchStore(url.href);
+  const mime=response.headers.get("content-type")?.split(";")[0] ?? "";
+  const reader=response.body?.getReader();
+  if(!reader) throw new Error("INVALID_STORE_ASSET");
+  const chunks:Uint8Array[]=[];
+  let size=0;
+  try {
+    for(;;){
+      const {done,value}=await reader.read();
+      if(done)break;
+      size+=value.byteLength;
+      if(size>5_242_880)throw new Error("STORE_ASSET_TOO_LARGE");
+      chunks.push(value);
+    }
+  } finally { await reader.cancel(); }
+  const bytes=new Uint8Array(size);
+  let offset=0;
+  for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
+  const image=inspectImage(bytes,mime);
+  const assetId=id(), time=now(), key=`${productSlug}/${assetId}.${image.extension}`;
+  await c.env.MEDIA.put(key,bytes,{httpMetadata:{contentType:mime}});
+  return {id:assetId,key,insert:c.env.DB.prepare("INSERT INTO media_assets VALUES (?,?,?,?,?,?,?,?,?,?,?,NULL)").bind(assetId,key,alt,mime,size,image.width,image.height,JSON.stringify({en:alt,tr:alt}),productSlug,time,time)};
+}
+
 storeRoutes.post("/:id/apply",async(c)=>{
   if(!canOperate(c.get("actor").role)) return c.json({error:"FORBIDDEN"},403);
-  const input=z.object({store:z.enum(["googlePlay","appStore"]),externalId:z.string(),productId:z.uuid(),applyUrl:z.boolean().default(false)}).parse(await c.req.json());
+  const input=z.object({store:z.enum(["googlePlay","appStore"]),externalId:z.string(),productId:z.uuid(),applyUrl:z.boolean().default(false),importMedia:z.boolean().default(false)}).parse(await c.req.json());
   const job=c.req.param("id"), db=c.env.DB;
   const row=await db.prepare("SELECT payload FROM store_sync_jobs WHERE id=? AND status IN ('READY','PARTIAL')").bind(job).first<{payload:string}>();
   const preview=row && z.array(listing).parse(JSON.parse(row.payload).results).find((v)=>v.store===input.store&&v.externalId===input.externalId);
-  const product=await db.prepare("SELECT id FROM products WHERE id=? AND deleted_at IS NULL").bind(input.productId).first();
-  if(!preview || !product) return c.json({error:"NOT_FOUND"},404);
+  const current=await db.prepare("SELECT * FROM products WHERE id=? AND deleted_at IS NULL").bind(input.productId).first();
+  if(!preview || !current) return c.json({error:"NOT_FOUND"},404);
   const linked=await db.prepare("SELECT product_id FROM store_listings WHERE store=? AND external_id=?").bind(input.store,input.externalId).first<{product_id:string|null}>();
   if(linked?.product_id && linked.product_id!==input.productId) return c.json({error:"ALREADY_LINKED"},409);
-  await mutate(c,"stores","apply",job,[
-    db.prepare("INSERT INTO store_listings VALUES (?,?,?,?,?,?) ON CONFLICT(store,external_id) DO UPDATE SET product_id=excluded.product_id,payload=excluded.payload,updated_at=excluded.updated_at WHERE store_listings.product_id IS NULL OR store_listings.product_id=excluded.product_id").bind(id(),input.productId,input.store,input.externalId,JSON.stringify(preview),now()),
-    ...(input.applyUrl?[db.prepare("UPDATE products SET payload=json_set(payload,?,?),updated_at=? WHERE id=?").bind(`$.storeLinks.${input.store}`,preview.url,now(),input.productId)]:[]),
-  ]);
+  const assets:Awaited<ReturnType<typeof stageAsset>>[]=[];
+  try {
+    const previous=unpack(current).payload;
+    const manual=product.parse(previous);
+    const icon=input.importMedia && preview.icon ? await stageAsset(c,input.store,manual.slug,preview.icon,preview.name) : undefined;
+    if(icon)assets.push(icon);
+    const screenshots=[];
+    if(input.importMedia)for(const [index,url] of (preview.screenshots ?? []).slice(0,4).entries()){
+      const asset=await stageAsset(c,input.store,manual.slug,url,`${preview.name} ${index+1}`);assets.push(asset);screenshots.push(asset.id);
+    }
+    const value=product.parse({
+      ...manual,
+      storeLinks:input.applyUrl?{...manual.storeLinks,[input.store]:preview.url}:manual.storeLinks,
+      platforms:input.applyUrl?[...new Set([...manual.platforms,input.store==="googlePlay"?"android":"ios"])]:manual.platforms,
+      iconAsset:icon?.id ?? manual.iconAsset,
+      screenshotAssets:[...manual.screenshotAssets,...screenshots].slice(0,12),
+    });
+    await mutate(c,"stores","apply",job,[
+      ...assets.map(({insert})=>insert),
+      db.prepare("INSERT INTO store_listings VALUES (?,?,?,?,?,?) ON CONFLICT(store,external_id) DO UPDATE SET product_id=excluded.product_id,payload=excluded.payload,updated_at=excluded.updated_at").bind(id(),input.productId,input.store,input.externalId,JSON.stringify(preview),now()),
+      ...(input.applyUrl||input.importMedia?productRows(db,input.productId,value,previous):[]),
+    ]);
+  } catch(error){
+    if(assets.length) await c.env.MEDIA.delete(assets.map(({key})=>key));
+    throw error;
+  }
   return c.json({ok:true});
 });

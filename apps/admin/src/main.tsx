@@ -48,7 +48,7 @@ function App(){
     <div className="toolbar">{controls}</div>
     <div className="gate-card"><span className="brand-mark">MZ</span><h1>MZG Admin</h1>
       <p>{profile.isPending?t.loading:t.unauthorized}</p>
-      {!profile.isPending&&<><Button asChild className="primary"><a href={`${origin}/api/v1/admin/me`}>{t.login}</a></Button><Button onClick={()=>profile.refetch()}>{t.retry}</Button></>}
+      {!profile.isPending&&<><Button asChild className="primary"><a href={`${origin}/api/v1/admin/session`}>{t.login}</a></Button><Button onClick={()=>profile.refetch()}>{t.retry}</Button></>}
     </div>
   </main>;
   const access=profile.data;

@@ -34,7 +34,7 @@ export function Dashboard({t,go}:{t:Labels;go:(s:Section)=>void}){
   const count=(column:string,value:string)=>products.filter(p=>p[column]===value).reduce((sum,p)=>sum+Number(p.count),0);
   return <>
     <div className="metrics">
-      {([["apps",Smartphone],["games",Gamepad2],["web",Globe],["messages",Mail]] as const).map(([key,Icon])=><button className="metric" key={key} onClick={()=>go(key)}><Icon size={21}/><strong>{key==="messages"?messages.filter(m=>m.status==="NEW").length:count("category",key)}</strong><span>{t[key]}</span><ArrowUpRight className="metric-arrow" size={16}/></button>)}
+      {([["apps",Smartphone],["games",Gamepad2],["web",Globe],["messages",Mail]] as const).map(([key,Icon])=><button className="metric" key={key} onClick={()=>go(key)}><Icon size={21}/><strong>{key==="messages"?Number(data.unread ?? 0):count("category",key)}</strong><span>{t[key]}</span><ArrowUpRight className="metric-arrow" size={16}/></button>)}
     </div>
     <div className="stats"><span>{t.published} <strong>{count("status","PUBLISHED")}</strong></span><span>{t.draft} <strong>{count("status","DRAFT")}</strong></span><span>{t.views} <strong>{text(data.views)}</strong></span><span>{t.clicks} <strong>{text(data.clicks)}</strong></span>{rows(data.platforms).map((p)=><span key={text(p.platform)}>{text(p.platform)} <strong>{text(p.count)}</strong></span>)}</div>
     <div className="dashboard-panels">
@@ -94,10 +94,12 @@ export function Workspace(props:Props){
   const [q,setQ]=useState(""),[page,setPage]=useState(1),[filter,setFilter]=useState(""),[sort,setSort]=useState(""),[edit,setEdit]=useState<Row|null>(null),[drag,setDrag]=useState("");
   const [from,setFrom]=useState(new Date(Date.now()-30*86400000).toISOString().slice(0,10)),[to,setTo]=useState(new Date().toISOString().slice(0,10));
   const [upload,setUpload]=useState(0);
+  const [checked,setChecked]=useState<string[]>([]);
   const category=categories.find((value)=>value===section);
   const key=category?"products":section==="seo"?"settings":section;
+  const [group,setGroup]=useState("day");
   const range=`from=${from}&to=${to}`;
-  const url=key+"?"+new URLSearchParams({page:String(page),q,status:filter,sort,category:category??"",from,to});
+  const url=key+"?"+new URLSearchParams({page:String(page),q,status:filter,sort,category:category??"",from,to,group});
   const fetcher=useQuery({queryKey:[key,url],queryFn:()=>api<Row>(url),refetchInterval:key==="stores"||key==="publications"?5000:false});
   const change=useMutation({mutationFn:({resource,method,payload}:Command)=>api<Row>(resource,method??"POST",payload),onSuccess:()=>{
     notify(t.success);setEdit(null);dirty(false);void query.invalidateQueries();
@@ -105,6 +107,7 @@ export function Workspace(props:Props){
   const selectedLegal=useQuery({queryKey:["legal-versions",edit?.id],queryFn:()=>api<Items>(`legal/${edit?.id}`),enabled:key==="legal"&&!!edit?.id});
   const productChoices=useQuery({queryKey:["products","choices"],queryFn:()=>api<Items>("products?limit=100"),enabled:key==="legal"||key==="stores"});
   const [links,setLinks]=useState<Record<string,string>>({});
+  const [storeOptions,setStoreOptions]=useState<Record<string,{applyUrl?:boolean;importMedia?:boolean}>>({});
   const write=canWrite(role), operate=canOperate(role);
   const action=(resource:string,method="POST",payload?:unknown)=>change.mutate({resource,method,payload});
   const confirm=(label:string,command:()=>void)=><Confirm trigger={<Button>{label}</Button>} title={t.confirm} description={t.confirmText} cancel={t.cancel} confirm={label} onConfirm={command}/>;
@@ -126,11 +129,12 @@ export function Workspace(props:Props){
     const editId=text(edit?.id);
     return <div className="panel">
       <div className="toolbar"><input aria-label={t.search} placeholder={t.search} value={q} onChange={e=>{setQ(e.target.value);setPage(1);}}/><select aria-label={t.status} value={filter} onChange={e=>{setFilter(e.target.value);setPage(1);}}><option value="">{t.status}</option>{productStatuses.map(v=><option key={v}>{v}</option>)}</select><select aria-label="Sort" value={sort} onChange={e=>setSort(e.target.value)}><option value="">#</option><option value="name">A–Z</option><option value="updated">{t.recent}</option></select>{write&&<Button className="primary" onClick={()=>setEdit({})}>+ {t.new}</Button>}</div>
+      {operate&&checked.length>0&&<div className="toolbar"><span>{checked.length}</span>{confirm(t.archive,()=>{action("products/bulk/update","POST",checked.map(id=>({id,status:"ARCHIVED"})));setChecked([]);})}{confirm(t.publish,()=>{action("products/bulk/update","POST",checked.map(id=>({id,status:"PUBLISHED"})));setChecked([]);})}</div>}
       {edit&&<><ProductForm key={editId} value={edit} category={category} t={t} dirty={dirty} readOnly={!write} onSave={(payload)=>action(editId?`products/${editId}`:"products",editId?"PUT":"POST",payload)}/><Button onClick={()=>{setEdit(null);dirty(false);}}>{t.close}</Button></>}
       <Table items={items} cols={[["name",t[category]],["slug","Slug"],["status",t.status],["display_order","#"]]} empty={t.empty} draggable={operate?{drag:setDrag,drop:(target)=>{
         const from=items.find(v=>v.id===drag), to=items.find(v=>v.id===target);
         if(from&&to&&from!==to)action("products/bulk/update","POST",[{id:drag,displayOrder:Number(to.display_order)},{id:target,displayOrder:Number(from.display_order)}]);
-      }}:undefined} action={(item)=><><Button onClick={()=>setEdit(item)}>{write?t.edit:t.preview}</Button>{write&&confirm(t.duplicate,()=>action(`products/${item.id}/duplicate`))}{operate&&confirm(item.status==="ARCHIVED"?t.draft:t.archive,()=>item.status==="ARCHIVED"?action("products/bulk/update","POST",[{id:item.id,status:"DRAFT"}]):action(`products/${item.id}`,"DELETE"))}</>}/>
+      }}:undefined} action={(item)=><>{operate&&<input type="checkbox" aria-label={text(item.name)} checked={checked.includes(text(item.id))} onChange={(event)=>setChecked(event.target.checked?[...checked,text(item.id)]:checked.filter(id=>id!==item.id))}/>}<Button onClick={()=>setEdit(item)}>{write?t.edit:t.preview}</Button>{write&&confirm(t.duplicate,()=>action(`products/${item.id}/duplicate`))}{operate&&confirm(item.status==="ARCHIVED"?t.draft:t.archive,()=>item.status==="ARCHIVED"?action("products/bulk/update","POST",[{id:item.id,status:"DRAFT"}]):action(`products/${item.id}`,"DELETE"))}</>}/>
       <div className="toolbar"><Button disabled={page<2} onClick={()=>setPage(page-1)}>{t.previous}</Button><span>{page}</span><Button disabled={page*30>=Number(data.total)} onClick={()=>setPage(page+1)}>{t.next}</Button></div>
     </div>;
   }
@@ -142,7 +146,7 @@ export function Workspace(props:Props){
   </Panel>;
   if(key==="legal")return <Panel title={t.legal}>
     {write&&<Button className="primary" onClick={()=>setEdit({})}>+ {t.new}</Button>}
-    {edit&&<Form key={text(edit.id)} t={t} value={{productId:text(edit.product_id),kind:edit.kind??"privacy",body:{en:"",tr:""},publish:false}} dirty={dirty} fields={[{key:"productId",label:"Product ID",options:productChoices.data?.items.map(p=>text(p.id))},{key:"kind",options:legalKinds},{key:"body",type:"json",label:"TR / EN"},{key:"review",type:"json"},{key:"effective",type:"date"},{key:"publish",type:"checkbox",label:t.publish}]} submit={v=>action("legal","POST",{...v,effective:v.effective||undefined,review:Object.keys(v.review as object).length?v.review:undefined})} readonly={!write}/>}
+    {edit&&<Form key={text(edit.id)} t={t} value={{productId:text(edit.product_id),kind:edit.kind??"privacy",en:"",tr:"",publish:false}} dirty={dirty} fields={[{key:"productId",label:"Product ID",options:productChoices.data?.items.map(p=>text(p.id))},{key:"kind",options:legalKinds},{key:"tr",type:"textarea",label:"TR · Markdown"},{key:"en",type:"textarea",label:"EN · Markdown"},{key:"review",type:"json"},{key:"effective",type:"date"},{key:"publish",type:"checkbox",label:t.publish}]} submit={v=>action("legal","POST",{...v,body:{en:v.en,tr:v.tr},effective:v.effective||undefined,review:Object.keys(v.review as object).length?v.review:undefined})} readonly={!write}/>}
     {selectedLegal.data&&<div><h3>{t.recent}</h3>{selectedLegal.data.items.map(item=><details key={text(item.id)}><summary>v{String(item.version)} · {String(item.created_at)}</summary><pre>{JSON.stringify(item.payload,null,2)}</pre>{operate&&confirm(t.publish,()=>action(`legal/${edit?.id}/publish/${item.id}`))}</details>)}</div>}
     <Table items={items} cols={[["name",t.legal],["kind",t.status],["updated_at",t.from]]} empty={t.empty} action={item=><Button onClick={()=>setEdit(item)}>{t.preview}</Button>}/>
   </Panel>;
@@ -154,7 +158,8 @@ export function Workspace(props:Props){
         const key=text(job.id)+text(result.externalId);
         return <article key={key}><strong>{text(result.name)}</strong><p>{text(result.description).slice(0,300)}</p>
           {operate&&<div className="toolbar"><select aria-label="Product" value={links[key]??""} onChange={e=>setLinks({...links,[key]:e.target.value})}><option value="">—</option>{productChoices.data?.items.map(p=><option key={text(p.id)} value={text(p.id)}>{text(p.name)}</option>)}</select>
-            <Button disabled={!links[key]} onClick={()=>action(`stores/${job.id}/apply`,"POST",{store:result.store,externalId:result.externalId,productId:links[key],applyUrl:false})}>{t.apply}</Button></div>}
+            {(["applyUrl","importMedia"] as const).map((option)=><label className="check" key={option}><input type="checkbox" checked={!!storeOptions[key]?.[option]} onChange={e=>setStoreOptions({...storeOptions,[key]:{...storeOptions[key],[option]:e.target.checked}})}/>{option==="applyUrl"?(props.locale==="tr"?"Mağaza bağlantısını güncelle":"Update store link"):(props.locale==="tr"?"Mağaza görsellerini içe aktar":"Import store images")}</label>)}
+            <Button disabled={!links[key]} onClick={()=>action(`stores/${job.id}/apply`,"POST",{store:result.store,externalId:result.externalId,productId:links[key],...storeOptions[key]})}>{t.apply}</Button></div>}
         </article>;})}</details>)}
   </Panel>;
   if(key==="ads"){
@@ -170,7 +175,10 @@ export function Workspace(props:Props){
     <Table items={items} cols={[["subject",t.messages],["email","Email"],["status",t.status]]} empty={t.empty} action={item=><><Button onClick={()=>setEdit(item)}>{t.preview}</Button>{operate&&confirm(t.delete,()=>action(`messages/${item.id}`,"DELETE"))}</>}/>
     <div className="toolbar"><Button disabled={page<2} onClick={()=>setPage(page-1)}>{t.previous}</Button><Button disabled={items.length<30} onClick={()=>setPage(page+1)}>{t.next}</Button></div>
   </Panel>;
-  if(key==="analytics")return <Panel title={t.analytics}><div className="toolbar"><label>{t.from}<input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label><label>{t.to}<input type="date" value={to} onChange={e=>setTo(e.target.value)}/></label><Button asChild><a href={path(`analytics?${range}&format=csv`)}>CSV</a></Button></div>
+  if(key==="analytics")return <Panel title={t.analytics}><div className="toolbar"><label>{t.from}<input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label><label>{t.to}<input type="date" value={to} onChange={e=>setTo(e.target.value)}/></label><select aria-label={props.locale==="tr"?"Aralık":"Interval"} value={group} onChange={e=>setGroup(e.target.value)}>
+      <option value="day">{props.locale==="tr"?"Günlük":"Daily"}</option><option value="week">{props.locale==="tr"?"Haftalık":"Weekly"}</option><option value="month">{props.locale==="tr"?"Aylık":"Monthly"}</option>
+    </select><Button asChild><a href={path(`analytics?${range}&format=csv`)}>CSV</a></Button></div>
+    <Table items={rows(data.trends)} cols={[["period",t.from],["views",t.views],["clicks",t.clicks]]} empty={t.empty}/>
     <Table items={rows(data.views)} cols={[["day",t.from],["path","URL"],["source","Source"],["platform","Platform"],["count",t.views]]} empty={t.empty}/>
     <Table items={rows(data.clicks)} cols={[["day",t.from],["kind",t.actions],["product_slug",t.apps],["count",t.clicks]]} empty={t.empty}/>
   </Panel>;

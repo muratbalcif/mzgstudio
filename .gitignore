@@ -17,3 +17,7 @@ dist/
 
 /infra/cloudflare/production.wrangler.jsonc
 /apps/web/public/products/cms/
+playwright-report/
+test-results/
+package-lock.json
+/apps/web/out/

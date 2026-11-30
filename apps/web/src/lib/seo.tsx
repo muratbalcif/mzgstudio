@@ -1,3 +1,4 @@
+import { websiteSettings } from "../data/publication";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
@@ -5,13 +6,14 @@ import type { Locale } from "../types/product";
 import { developerLinks, siteUrl } from "./site";
 
 export function pageMetadata(locale: Locale, path: string, name: string, description: string, image?: string): Metadata {
-  const title = `${name} | MZG Studio`;
+  const studioName = websiteSettings?.studioName || "MZG Studio";
+  const title = `${name} | ${studioName}`;
   const url = `/${locale}${path}`;
   return {
     title, description,
     alternates: { canonical: url, languages: { en: `/en${path}`, tr: `/tr${path}`, "x-default": `/en${path}` } },
     openGraph: {
-      title, description, url, siteName: "MZG Studio", type: "website",
+      title, description, url, siteName: studioName, type: "website",
       locale: locale === "tr" ? "tr_TR" : "en_US", alternateLocale: [locale === "tr" ? "en_US" : "tr_TR"],
       ...(image && { images: [{ url: image, width: 1200, height: 630, alt: name }] }),
     },
@@ -26,7 +28,7 @@ export function JsonLd({ value }: { value: object }) {
 export function Organization() {
   return <JsonLd value={{
     "@context": "https://schema.org", "@type": "Organization", "@id": new URL("/#organization", siteUrl).href,
-    name: "MZG Studio", url: siteUrl, logo: new URL("/mzg-icon.svg", siteUrl).href,
+    name: websiteSettings?.studioName || "MZG Studio", url: siteUrl, logo: websiteSettings?.logo || new URL("/mzg-icon.svg", siteUrl).href,
     sameAs: Object.values(developerLinks),
   }} />;
 }

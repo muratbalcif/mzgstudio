@@ -27,10 +27,10 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
   setRequestLocale(locale);
   const { common, catalog, legal, system, form } = await getMessages({ locale });
   return <html lang={locale} suppressHydrationWarning>
-    <head><script dangerouslySetInnerHTML={{ __html: themeScript }} /></head>
+    <head><script dangerouslySetInnerHTML={{ __html: websiteSettings?.theme === "light" ? themeScript.replace("'dark';", "'light';") : themeScript }} /></head>
     <body>
       <Organization />
-      <NextIntlClientProvider locale={locale} messages={{ common, catalog, legal, system, form }}>{children}</NextIntlClientProvider>
+      <NextIntlClientProvider locale={locale} messages={{ common, catalog, legal, system, form }}>{children}{websiteSettings?.analyticsEnabled && process.env.NEXT_PUBLIC_API_ORIGIN && <FirstPartyAnalytics origin={process.env.NEXT_PUBLIC_API_ORIGIN} />}</NextIntlClientProvider>
     </body>
   </html>;
 }

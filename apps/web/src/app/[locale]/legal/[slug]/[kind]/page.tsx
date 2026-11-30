@@ -1,6 +1,7 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { LegalMarkdown } from "../../../../../components/legal-markdown";
 import { CatalogShell } from "../../../../../components/catalog-shell";
 import { getLegalDocument, legalProducts } from "../../../../../data/legal";
 import { legalKinds, type LegalKind } from "../../../../../data/legal/types";
@@ -57,7 +58,7 @@ export default async function LegalDocument(props: Props) {
         <div><dt>{t("effective")}</dt><dd>{date(doc.effective)}</dd></div>
         {doc.sourceUpdated && <div><dt>{t("sourceUpdated")}</dt><dd>{date(doc.sourceUpdated)}</dd></div>}
       </dl>
-      {doc.body.map((paragraph) => <p key={paragraph.en}>{paragraph[locale]}</p>)}
+      {doc.body.map((paragraph) => <LegalMarkdown key={paragraph.en} source={paragraph[locale]} />)}
       {doc.review && <aside className="legal-review"><strong>{t("review")}</strong><p>{doc.review[locale]}</p></aside>}
       {doc.sources?.length ? <section className="legal-sources">
         <h2>{t("sources")}</h2><ul>{doc.sources.map(({ href, label }) => <li key={href}><a href={href}>{label[locale]}</a></li>)}</ul>

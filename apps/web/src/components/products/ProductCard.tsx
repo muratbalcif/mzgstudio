@@ -7,12 +7,13 @@ import type { Locale, ProductPreview } from "../../types/product";
 
 const icons = { baby: Baby, moon: Moon, route: Route, gem: Gem, grid: Grid2X2, zap: Zap, school: GraduationCap, calendar: CalendarDays };
 
-export function ProductArtwork({ product, preload = false }: { preload?: boolean; product: Pick<ProductPreview, "theme" | "icon" | "category" | "storeListings" | "customIcon"> }) {
+export function ProductArtwork({ product, preload = false, cover }: { preload?: boolean; cover?: ProductPreview["customIcon"]; product: Pick<ProductPreview, "theme" | "icon" | "category" | "storeListings" | "customIcon"> }) {
   const Icon = icons[product.icon];
   const storeIcon = product.customIcon ?? (product.storeListings?.googlePlay ?? product.storeListings?.appStore)?.icon;
   return <div className={`product-art art-${product.category} ${product.theme}`} aria-hidden="true">
     <span className="art-guide" />
-    {storeIcon ? <Image className="product-store-icon" src={storeIcon.src} width={storeIcon.width} height={storeIcon.height} sizes={preload ? "(max-width: 480px) 88px, 130px" : "76px"} preload={preload} alt="" />
+    {cover ? <Image className="product-cover" src={cover.src} width={cover.width} height={cover.height} sizes="(max-width: 760px) 100vw, 45vw" preload={preload} alt={cover.alt.en} />
+      : storeIcon ? <Image className="product-store-icon" src={storeIcon.src} width={storeIcon.width} height={storeIcon.height} sizes={preload ? "(max-width: 480px) 88px, 130px" : "76px"} preload={preload} alt="" />
       : <div className="app-tile"><Icon size={39} strokeWidth={1.55} /></div>}
   </div>;
 }

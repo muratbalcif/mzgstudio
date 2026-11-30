@@ -1,6 +1,7 @@
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { ArrowLeft, ExternalLink, Mail } from "lucide-react";
+import { ContactForm } from "../contact-form";
 import { getLegalDocument } from "../../data/legal";
 import { legalKinds } from "../../data/legal/types";
 import { getProducts } from "../../data/products";
@@ -37,7 +38,7 @@ export function ProductDetail({ product, locale }: { product: Product; locale: L
           {product.website && <ButtonLink data-event="website" href={product.website} variant="secondary">{t("website")}<ExternalLink size={15} aria-hidden /></ButtonLink>}
         </div>}
       </div>
-      <Card className="detail-art"><ProductArtwork product={product} preload /></Card>
+      <Card className="detail-art"><ProductArtwork product={product} cover={product.cover} preload /></Card>
     </section>
     {product.longDescription?.[locale] && <p className="detail-section">{product.longDescription[locale]}</p>}
     {(product.github || product.video) && <div className="buttons">{product.github && <ButtonLink href={product.github} variant="secondary">GitHub</ButtonLink>}{product.video && <ButtonLink href={product.video} variant="secondary">{locale==="tr"?"Videoyu aç":"Watch video"}</ButtonLink>}</div>}
@@ -56,6 +57,7 @@ export function ProductDetail({ product, locale }: { product: Product; locale: L
     <div className="detail-section">
       <ButtonLink variant="secondary" href={product.support ?? `mailto:${contactEmail}`}>{product.support ? t("support") : t("studioSupport")}<Mail size={17} aria-hidden /></ButtonLink>
     </div>
+    {process.env.NEXT_PUBLIC_API_ORIGIN && process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && <div className="detail-section"><ContactForm apiOrigin={process.env.NEXT_PUBLIC_API_ORIGIN} siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY} product={product.slug}/></div>}
     {documents.length > 0 && <section className="detail-section" aria-labelledby="product-legal">
       <h2 id="product-legal">{legal("title")}</h2>
       <ul className="legal-subnav">{documents.map((kind) => <li key={kind}><Link href={`/${locale}/legal/${product.slug}/${kind}`}>{legal(kind)}</Link></li>)}</ul>

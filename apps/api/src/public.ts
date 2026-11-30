@@ -8,7 +8,7 @@ import type { Api, C } from "./repository";
 export const publicRoutes = new Hono<Api>();
 
 async function snapshot(c:C) {
-  const active = await c.env.DB.prepare("SELECT id FROM publication_jobs WHERE status='SUCCEEDED' ORDER BY updated_at DESC LIMIT 1").first<{id:string}>();
+  const active = await c.env.DB.prepare("SELECT id FROM publication_jobs WHERE status='SUCCEEDED' ORDER BY rowid DESC LIMIT 1").first<{id:string}>();
   if (!active) return;
   const key=`snapshot:${active.id}`;
   const cached=await c.env.PUBLIC_CACHE.get<NonNullable<Awaited<ReturnType<typeof activeSnapshot>>>>(key,"json");
@@ -52,6 +52,13 @@ publicRoutes.post("/contact",async(c)=>{
     env.DB.prepare("INSERT INTO contact_messages(id,name,email,subject,message,product_slug,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?)").bind(id(),value.name,value.email,value.subject,value.message,value.product ?? null,time,time),
     env.DB.prepare("INSERT INTO outbound_clicks VALUES (?,?,?,1) ON CONFLICT(day,kind,product_slug) DO UPDATE SET count=count+1").bind(day,"contact",value.product ?? ""),
   ]);
+  if(env.RESEND_API_KEY && env.CONTACT_NOTIFY_TO && env.CONTACT_NOTIFY_FROM){
+    c.executionCtx.waitUntil(fetch("https://api.resend.com/emails",{
+      method:"POST",redirect:"error",headers:{Authorization:`Bearer ${env.RESEND_API_KEY}`,"Content-Type":"application/json"},
+      body:JSON.stringify({from:env.CONTACT_NOTIFY_FROM,to:[env.CONTACT_NOTIFY_TO],subject:"New MZG Studio contact message",text:`A new message is available in the admin inbox. ${env.ADMIN_ORIGIN ?? ""}/#messages`}),
+      signal:AbortSignal.timeout(8000),
+    }).then(()=>undefined,()=>undefined));
+  }
   return c.json({ok:true},201);
 });
 

@@ -279,3 +279,5 @@ h3 { font-size: 21px; line-height: 1.2; letter-spacing: -.04em; font-weight: 700
 .contact-actions,.contact-form,.contact-form label{display:grid;gap:8px}
 .contact-form input,.contact-form textarea{min-width:0;width:100%;border:1px solid var(--line);border-radius:var(--control-radius);background:var(--canvas);padding:8px 10px}
 .contact-form button:disabled{opacity:.55;cursor:default}
+
+.product-cover{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}

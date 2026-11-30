@@ -11,9 +11,10 @@
     "ADMIN_ORIGIN": "https://admin.mzgstudio.com",
     "WEB_ORIGIN": "https://mzgstudio.com",
     "ACCESS_ISSUER": "https://YOUR-TEAM.cloudflareaccess.com",
-    "ACCESS_AUDIENCE": "YOUR-ACCESS-APPLICATION-AUD"
+    "ACCESS_AUDIENCE": "YOUR-ACCESS-APPLICATION-AUD",
+    "SCHEDULED_STORE_SYNC": "false"
   },
-  "triggers": { "crons": ["*/5 * * * *"] },
+  "triggers": { "crons": ["*/5 * * * *", "0 3 * * *"] },
   "d1_databases": [{ "binding": "DB", "database_name": "mzgstudio", "database_id": "YOUR-D1-ID", "migrations_dir": "../../packages/database/migrations" }],
   "kv_namespaces": [{ "binding": "PUBLIC_CACHE", "id": "YOUR-KV-ID" }],
   "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "YOUR-PRIVATE-R2-BUCKET" }]
