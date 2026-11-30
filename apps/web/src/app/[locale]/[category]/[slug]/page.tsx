@@ -26,7 +26,10 @@ async function resolve({ params }: Props) {
 
 export async function generateMetadata(props: Props) {
   const { locale, product, path } = await resolve(props);
-  return pageMetadata(locale, path, product.name, product.description[locale], `/og/${product.slug}/image.png`);
+  const value = pageMetadata(locale, path, product.seo?.title?.[locale] || product.name, product.seo?.description?.[locale] || product.description[locale], product.seo?.image || `/og/${product.slug}/image.png`);
+  if (product.seo?.canonical) value.alternates = {...value.alternates,canonical:product.seo.canonical};
+  if (product.seo?.noindex) value.robots = {index:false,follow:true};
+  return value;
 }
 
 export default async function Page(props: Props) {

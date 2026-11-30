@@ -87,3 +87,107 @@ function Form({fields,value={},t,submit,dirty,readonly=false}:{fields:Field[];va
     {field.type==="checkbox"?<><input type="checkbox" {...form.register(field.key)}/>{field.label??field.key}</>:<>{field.label??field.key}{field.options?<select {...form.register(field.key)}><option value="">—</option>{field.options.map((item)=><option key={item}>{item}</option>)}</select>:(field.type==="textarea"||field.type==="json")?<textarea rows={field.type==="json"?7:4} {...form.register(field.key)}/>:<input type={field.type??"text"} {...form.register(field.key)}/>}</>}
   </label>)}</div>{error&&<p role="alert">{error}</p>}{!readonly&&<Button className="primary" type="submit">{t.save}</Button>}</form>;
 }
+
+export function Workspace(props:Props){
+  const {section,t,role,notify,dirty}=props;
+  const query=useQueryClient();
+  const [q,setQ]=useState(""),[page,setPage]=useState(1),[filter,setFilter]=useState(""),[sort,setSort]=useState(""),[edit,setEdit]=useState<Row|null>(null),[drag,setDrag]=useState("");
+  const [from,setFrom]=useState(new Date(Date.now()-30*86400000).toISOString().slice(0,10)),[to,setTo]=useState(new Date().toISOString().slice(0,10));
+  const [upload,setUpload]=useState(0);
+  const category=categories.find((value)=>value===section);
+  const key=category?"products":section==="seo"?"settings":section;
+  const range=`from=${from}&to=${to}`;
+  const url=key+"?"+new URLSearchParams({page:String(page),q,status:filter,sort,category:category??"",from,to});
+  const fetcher=useQuery({queryKey:[key,url],queryFn:()=>api<Row>(url),refetchInterval:key==="stores"||key==="publications"?5000:false});
+  const change=useMutation({mutationFn:({resource,method,payload}:Command)=>api<Row>(resource,method??"POST",payload),onSuccess:()=>{
+    notify(t.success);setEdit(null);dirty(false);void query.invalidateQueries();
+  },onError:(e)=>notify(`${t.error}: ${e.message}`)});
+  const selectedLegal=useQuery({queryKey:["legal-versions",edit?.id],queryFn:()=>api<Items>(`legal/${edit?.id}`),enabled:key==="legal"&&!!edit?.id});
+  const productChoices=useQuery({queryKey:["products","choices"],queryFn:()=>api<Items>("products?limit=100"),enabled:key==="legal"||key==="stores"});
+  const [links,setLinks]=useState<Record<string,string>>({});
+  const write=canWrite(role), operate=canOperate(role);
+  const action=(resource:string,method="POST",payload?:unknown)=>change.mutate({resource,method,payload});
+  const confirm=(label:string,command:()=>void)=><Confirm trigger={<Button>{label}</Button>} title={t.confirm} description={t.confirmText} cancel={t.cancel} confirm={label} onConfirm={command}/>;
+  const data=fetcher.data;
+  if(!data)return <p className="empty">{fetcher.isPending?t.loading:`${t.error}: ${fetcher.error?.message}`}</p>;
+  const items=rows(data.items);
+  const fileUpload=async(files:FileList|File[])=>{
+    const entries=Array.from(files);if(!entries.length)return;
+    try{
+      for(const [index,file] of entries.entries()){
+        const form=new FormData(); form.set("file",file);form.set("folder",q && /^[a-z0-9.-]+$/.test(q)?q:"general");
+        await api("media","POST",form);setUpload(Math.round((index+1)/entries.length*100));
+      }
+      notify(t.success);await query.invalidateQueries({queryKey:["media"]});
+    }catch(e){notify(`${t.error}: ${String(e)}`);}
+    finally{setUpload(0);}
+  };
+  if(category){
+    const editId=text(edit?.id);
+    return <div className="panel">
+      <div className="toolbar"><input aria-label={t.search} placeholder={t.search} value={q} onChange={e=>{setQ(e.target.value);setPage(1);}}/><select aria-label={t.status} value={filter} onChange={e=>{setFilter(e.target.value);setPage(1);}}><option value="">{t.status}</option>{productStatuses.map(v=><option key={v}>{v}</option>)}</select><select aria-label="Sort" value={sort} onChange={e=>setSort(e.target.value)}><option value="">#</option><option value="name">A–Z</option><option value="updated">{t.recent}</option></select>{write&&<Button className="primary" onClick={()=>setEdit({})}>+ {t.new}</Button>}</div>
+      {edit&&<><ProductForm key={editId} value={edit} category={category} t={t} dirty={dirty} readOnly={!write} onSave={(payload)=>action(editId?`products/${editId}`:"products",editId?"PUT":"POST",payload)}/><Button onClick={()=>{setEdit(null);dirty(false);}}>{t.close}</Button></>}
+      <Table items={items} cols={[["name",t[category]],["slug","Slug"],["status",t.status],["display_order","#"]]} empty={t.empty} draggable={operate?{drag:setDrag,drop:(target)=>{
+        const from=items.find(v=>v.id===drag), to=items.find(v=>v.id===target);
+        if(from&&to&&from!==to)action("products/bulk/update","POST",[{id:drag,displayOrder:Number(to.display_order)},{id:target,displayOrder:Number(from.display_order)}]);
+      }}:undefined} action={(item)=><><Button onClick={()=>setEdit(item)}>{write?t.edit:t.preview}</Button>{write&&confirm(t.duplicate,()=>action(`products/${item.id}/duplicate`))}{operate&&confirm(item.status==="ARCHIVED"?t.draft:t.archive,()=>item.status==="ARCHIVED"?action("products/bulk/update","POST",[{id:item.id,status:"DRAFT"}]):action(`products/${item.id}`,"DELETE"))}</>}/>
+      <div className="toolbar"><Button disabled={page<2} onClick={()=>setPage(page-1)}>{t.previous}</Button><span>{page}</span><Button disabled={page*30>=Number(data.total)} onClick={()=>setPage(page+1)}>{t.next}</Button></div>
+    </div>;
+  }
+  if(key==="media")return <Panel title={t.media}>
+    <div className="toolbar"><input aria-label={t.search} placeholder={t.search} value={q} onChange={e=>setQ(e.target.value)}/><span>{Number((data.usage as Row)?.bytes ?? 0).toLocaleString(props.locale)} B</span></div>
+    {write&&<label className="drop" onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();void fileUpload(e.dataTransfer.files);}}>{t.upload} · PNG / JPEG / WebP<input type="file" multiple accept="image/png,image/jpeg,image/webp" onChange={e=>{if(e.target.files)void fileUpload(e.target.files);}}/>{upload>0&&<progress max="100" value={upload}/>}</label>}
+    {edit&&<Form key={text(edit.id)} fields={[{key:"en",label:"Alt EN"},{key:"tr",label:"Alt TR"}]} t={t} value={edit.alt as Row} dirty={dirty} submit={v=>action(`media/${edit.id}`,"PUT",v)}/>}
+    <div className="media-grid">{items.map(item=><article key={text(item.id)}><a href={path(`media/${item.id}/file`)}><img loading="lazy" alt={text((item.alt as Row)?.[props.locale]||item.name)} src={path(`media/${item.id}/file`)}/></a><p>{text(item.name)}</p><small>{text(item.width)} × {text(item.height)} · {text(item.folder)}</small><div className="toolbar"><Button onClick={()=>{void navigator.clipboard.writeText(text(item.id)).then(()=>notify(t.success));}}>ID</Button>{write&&<Button onClick={()=>setEdit(item)}>{t.edit}</Button>}{write&&confirm(t.delete,()=>action(`media/${item.id}`,"DELETE"))}</div></article>)}</div>{!items.length&&<p>{t.empty}</p>}
+  </Panel>;
+  if(key==="legal")return <Panel title={t.legal}>
+    {write&&<Button className="primary" onClick={()=>setEdit({})}>+ {t.new}</Button>}
+    {edit&&<Form key={text(edit.id)} t={t} value={{productId:text(edit.product_id),kind:edit.kind??"privacy",body:{en:"",tr:""},publish:false}} dirty={dirty} fields={[{key:"productId",label:"Product ID",options:productChoices.data?.items.map(p=>text(p.id))},{key:"kind",options:legalKinds},{key:"body",type:"json",label:"TR / EN"},{key:"review",type:"json"},{key:"effective",type:"date"},{key:"publish",type:"checkbox",label:t.publish}]} submit={v=>action("legal","POST",{...v,effective:v.effective||undefined,review:Object.keys(v.review as object).length?v.review:undefined})} readonly={!write}/>}
+    {selectedLegal.data&&<div><h3>{t.recent}</h3>{selectedLegal.data.items.map(item=><details key={text(item.id)}><summary>v{String(item.version)} · {String(item.created_at)}</summary><pre>{JSON.stringify(item.payload,null,2)}</pre>{operate&&confirm(t.publish,()=>action(`legal/${edit?.id}/publish/${item.id}`))}</details>)}</div>}
+    <Table items={items} cols={[["name",t.legal],["kind",t.status],["updated_at",t.from]]} empty={t.empty} action={item=><Button onClick={()=>setEdit(item)}>{t.preview}</Button>}/>
+  </Panel>;
+  if(key==="stores")return <Panel title={t.stores}>
+    {operate&&confirm(t.retry,()=>action("stores/sync"))}
+    <Table items={rows(data.listings)} cols={[["store",t.stores],["external_id","ID"],["updated_at",t.from]]} empty={t.empty}/>
+    {items.map(job=><details key={text(job.id)}><summary>{text(job.created_at)} · {text(job.status)}</summary>
+      {rows((job.payload as Row)?.results).map(result=>{
+        const key=text(job.id)+text(result.externalId);
+        return <article key={key}><strong>{text(result.name)}</strong><p>{text(result.description).slice(0,300)}</p>
+          {operate&&<div className="toolbar"><select aria-label="Product" value={links[key]??""} onChange={e=>setLinks({...links,[key]:e.target.value})}><option value="">—</option>{productChoices.data?.items.map(p=><option key={text(p.id)} value={text(p.id)}>{text(p.name)}</option>)}</select>
+            <Button disabled={!links[key]} onClick={()=>action(`stores/${job.id}/apply`,"POST",{store:result.store,externalId:result.externalId,productId:links[key],applyUrl:false})}>{t.apply}</Button></div>}
+        </article>;})}</details>)}
+  </Panel>;
+  if(key==="ads"){
+    const networkFields:Field[]=[{key:"name"},{key:"domain"},{key:"enabled",type:"checkbox"}];
+    const sellerFields:Field[]=[{key:"networkId",options:rows(data.networks).map(v=>text(v.id))},{key:"domain"},{key:"publisherId"},{key:"relationship",options:["DIRECT","RESELLER"]},{key:"certification"},{key:"enabled",type:"checkbox"},{key:"verified",type:"checkbox"}];
+    return <Panel title={t.ads}><div className="toolbar">{operate&&["networks","sellers"].map(kind=><Button key={kind} onClick={()=>setEdit({kind})}>+ {t.new} {kind}</Button>)}</div>
+    {edit&&<Form key={text(edit.id||edit.kind)} fields={edit.kind==="networks"?networkFields:sellerFields} value={{...edit,networkId:edit.network_id,publisherId:edit.publisher_id}} t={t} dirty={dirty} submit={(value)=>action(`ads/${edit.kind}${edit.id?`/${edit.id}`:""}`,edit.id?"PUT":"POST",{...value,certification:value.certification||undefined})}/>}
+    {["networks","sellers"].map(kind=><Table key={kind} items={rows(data[kind])} cols={kind==="networks"?[["name",t.ads],["domain","Domain"],["id","ID"]]:[["domain","Domain"],["publisher_id","Publisher"],["relationship",t.status]]} empty={t.empty} action={operate?item=><><Button onClick={()=>setEdit({...item,kind})}>{t.edit}</Button>{confirm(t.delete,()=>action(`ads/${kind}/${item.id}`,"DELETE"))}</>:undefined}/>)}
+    <h3>app-ads.txt · {t.preview}</h3><pre>{text(data.preview)||t.empty}</pre></Panel>;
+  }
+  if(key==="messages")return <Panel title={t.messages}><div className="toolbar"><input aria-label={t.search} placeholder={t.search} value={q} onChange={e=>setQ(e.target.value)}/><select aria-label={t.status} value={filter} onChange={e=>setFilter(e.target.value)}><option value="">—</option>{["NEW","IN_PROGRESS","RESOLVED","ARCHIVED"].map(v=><option key={v}>{v}</option>)}</select></div>
+    {edit&&<article><h3>{text(edit.subject)}</h3><p>{text(edit.name)} · {text(edit.email)}</p><pre>{text(edit.message)}</pre><Form key={text(edit.id)} fields={[{key:"status",options:["NEW","IN_PROGRESS","RESOLVED","ARCHIVED"]},{key:"note",type:"textarea"}]} value={edit} t={t} dirty={dirty} submit={v=>action(`messages/${edit.id}`,"PUT",v)}/></article>}
+    <Table items={items} cols={[["subject",t.messages],["email","Email"],["status",t.status]]} empty={t.empty} action={item=><><Button onClick={()=>setEdit(item)}>{t.preview}</Button>{operate&&confirm(t.delete,()=>action(`messages/${item.id}`,"DELETE"))}</>}/>
+    <div className="toolbar"><Button disabled={page<2} onClick={()=>setPage(page-1)}>{t.previous}</Button><Button disabled={items.length<30} onClick={()=>setPage(page+1)}>{t.next}</Button></div>
+  </Panel>;
+  if(key==="analytics")return <Panel title={t.analytics}><div className="toolbar"><label>{t.from}<input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label><label>{t.to}<input type="date" value={to} onChange={e=>setTo(e.target.value)}/></label><Button asChild><a href={path(`analytics?${range}&format=csv`)}>CSV</a></Button></div>
+    <Table items={rows(data.views)} cols={[["day",t.from],["path","URL"],["source","Source"],["platform","Platform"],["count",t.views]]} empty={t.empty}/>
+    <Table items={rows(data.clicks)} cols={[["day",t.from],["kind",t.actions],["product_slug",t.apps],["count",t.clicks]]} empty={t.empty}/>
+  </Panel>;
+  if(key==="settings"){
+    const current=data.settings as Row;
+    const fields:Field[]=section==="seo"?[{key:"seo",type:"json"},{key:"searchConsole"}]:[
+      {key:"studioName"},{key:"contactEmail",type:"email"},{key:"logo"},{key:"favicon"},{key:"hero",type:"json"},{key:"intro",type:"json"},{key:"about",type:"json"},{key:"services",type:"json"},{key:"footer",type:"json"},{key:"developerLinks",type:"json"},{key:"social",type:"json"},{key:"defaultLocale",options:["tr","en"]},{key:"theme",options:["dark","light"]},{key:"analyticsEnabled",type:"checkbox"},
+    ];
+    return <Panel title={t[section]}><Form fields={fields} value={{...current,social:rows(data.social).map(({label,url})=>({label,url}))}} t={t} dirty={dirty} readonly={!operate} submit={(v)=>action("settings","PUT",{...current,...Object.fromEntries(Object.entries(v).filter(([,value])=>!(value&&typeof value==="object"&&!Array.isArray(value)&&!Object.keys(value).length)))})}/></Panel>;
+  }
+  if(key==="users")return <Panel title={t.users}>{role==="OWNER"&&<Button className="primary" onClick={()=>setEdit({active:true,role:"VIEWER"})}>+ {t.new}</Button>}
+    {edit&&<Form key={text(edit.id)} fields={[{key:"email",type:"email"},{key:"role",label:t.role,options:roles},{key:"active",type:"checkbox"}]} value={edit} t={t} dirty={dirty} submit={v=>action(edit.id?`users/${edit.id}`:"users",edit.id?"PUT":"POST",v)}/>}
+    <Table items={items} cols={[["email","Email"],["role",t.role],["active",t.status]]} empty={t.empty} action={item=><Button onClick={()=>setEdit(item)}>{t.edit}</Button>}/>
+  </Panel>;
+  if(key==="publications")return <Panel title={t.publications}>
+    {operate&&<div className="toolbar">{confirm(t.publish,()=>action("publications"))}<Button onClick={()=>action("publications/reconcile")}>{t.retry}</Button></div>}
+    <Table items={items} cols={[["id","ID"],["status",t.status],["created_at",t.from],["message",t.messages]]} empty={t.empty} action={operate?item=><>{["SUCCEEDED","FAILED"].includes(text(item.status))&&confirm(item.status==="SUCCEEDED"?(props.locale==="tr"?"Geri al":"Rollback"):t.retry,()=>action(`publications/${item.id}/retry`))}</>:undefined}/>
+  </Panel>;
+  return <Panel title={t.audit}><Table items={items} cols={[["email","Email"],["resource",t.dashboard],["action",t.actions],["target_id","ID"],["created_at",t.from]]} empty={t.empty}/><div className="toolbar"><Button disabled={page===1} onClick={()=>setPage(page-1)}>{t.previous}</Button><Button disabled={items.length<30} onClick={()=>setPage(page+1)}>{t.next}</Button></div></Panel>;
+}

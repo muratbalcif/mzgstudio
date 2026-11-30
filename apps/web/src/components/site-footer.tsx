@@ -1,3 +1,4 @@
+import { websiteSettings } from "../data/publication";
 import Link from "next/link";
 import { AnalyticsConsent } from "./analytics-consent";
 import { useTranslations } from "next-intl";
@@ -19,8 +20,9 @@ export function SiteFooter({ locale }: { locale: Locale }) {
           <a href={developerLinks.apple}>App Store <ArrowUpRight size={15} aria-hidden /></a>
         </nav>
       </div>
-      {measurementId && /^G-[A-Z0-9]+$/.test(measurementId) && <AnalyticsConsent measurementId={measurementId} />}
-      <p className="footer-meta">© 2026 MZG Studio. {t("rights")}</p>
+      {(websiteSettings?.analyticsEnabled || (measurementId && /^G-[A-Z0-9]+$/.test(measurementId))) && <AnalyticsConsent measurementId={measurementId && /^G-[A-Z0-9]+$/.test(measurementId) ? measurementId : undefined} />}
+      {!!websiteSettings?.social?.length && <ul className="store-links">{websiteSettings.social.map(({label,url})=><li key={url}><a href={url}>{label}</a></li>)}</ul>}
+      <p className="footer-meta">{websiteSettings?.footer?.[locale] ?? `© 2026 MZG Studio. ${t("rights")}`}</p>
     </div>
   </footer>;
 }

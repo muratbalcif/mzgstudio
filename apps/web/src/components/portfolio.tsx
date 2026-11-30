@@ -1,6 +1,8 @@
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { ArrowDown, ArrowRight, ArrowUpRight, Code2, Gamepad2, Mail, Smartphone } from "lucide-react";
+import { websiteSettings } from "../data/publication";
+import { ContactForm } from "./contact-form";
 import { getProducts } from "../data/products";
 import { contactEmail } from "../lib/site";
 import { categories, type Locale } from "../types/product";
@@ -31,7 +33,7 @@ export function Portfolio({ locale }: { locale: Locale }) {
         <div className="wrap hero-inner">
           <Entrance>
             <Badge>{t("eyebrow")}</Badge>
-            <h1>{t("title")}<br/><strong>{t("highlight")}</strong></h1>
+            <h1>{websiteSettings?.hero?.[locale] ?? <>{t("title")}<br/><strong>{t("highlight")}</strong></>}</h1>
             <p className="hero-copy">{t("intro")}</p>
             <div className="buttons">
               <ButtonLink href="#work">{t("explore")}<ArrowDown size={17} aria-hidden /></ButtonLink>
@@ -65,8 +67,8 @@ export function Portfolio({ locale }: { locale: Locale }) {
       <section className="wrap services" id="services" aria-labelledby="service-title">
         <SectionHeader id="service-title" label={t("services")} title={t("serviceTitle")} />
         <div className="services-grid">
-          {(t.raw("offerings") as [string, string][]).map(([title, description], index) => {
-            const Icon = serviceIcons[index];
+          {(websiteSettings?.services?.[locale]?.map((service) => [service.title, service.description] as const) ?? t.raw("offerings") as [string, string][]).map(([title, description], index) => {
+            const Icon = serviceIcons[index % serviceIcons.length];
             return <Card key={title} className="service-card"><Icon size={24} aria-hidden /><h3>{title}</h3><p>{description}</p></Card>;
           })}
         </div>
@@ -74,7 +76,7 @@ export function Portfolio({ locale }: { locale: Locale }) {
       <section className="wrap contact" id="contact" aria-labelledby="contact-title">
         <div className="contact-panel">
           <div><Mail size={24} aria-hidden /><SectionHeader id="contact-title" title={t("contactTitle")} description={t("contactText")} /></div>
-          <ButtonLink href={`mailto:${contactEmail}`}>{t("email")}<ArrowRight size={17} aria-hidden /></ButtonLink>
+          <div className="contact-actions"><ButtonLink href={`mailto:${contactEmail}`}>{t("email")}<ArrowRight size={17} aria-hidden /></ButtonLink>{process.env.NEXT_PUBLIC_API_ORIGIN && process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && <ContactForm apiOrigin={process.env.NEXT_PUBLIC_API_ORIGIN} siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY}/>}</div>
         </div>
       </section>
     </main>

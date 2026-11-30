@@ -17,7 +17,7 @@ export function ProductDetail({ product, locale }: { product: Product; locale: L
   const t = useTranslations("catalog");
   const legal = useTranslations("legal");
   const documents = legalKinds.filter((kind) => getLegalDocument(product.slug, kind));
-  const related = getProducts(product.category).filter(({ slug }) => slug !== product.slug).slice(0, 3);
+  const related = getProducts(product.category).filter(({ slug }) => slug !== product.slug && (!product.related?.length || product.related.includes(slug))).slice(0, 3);
   const listings = [
     { listing: product.storeListings?.appStore, label: "App Store" },
     { listing: product.storeListings?.googlePlay, label: "Google Play" },
@@ -34,11 +34,13 @@ export function ProductDetail({ product, locale }: { product: Product; locale: L
         </ul>}
         {(product.storeLinks.appStore || product.storeLinks.googlePlay || product.website) && <div className="buttons store-actions" role="group" aria-label={t("productLinks")}>
           <StoreBadges links={product.storeLinks} locale={locale} />
-          {product.website && <ButtonLink href={product.website} variant="secondary">{t("website")}<ExternalLink size={15} aria-hidden /></ButtonLink>}
+          {product.website && <ButtonLink data-event="website" href={product.website} variant="secondary">{t("website")}<ExternalLink size={15} aria-hidden /></ButtonLink>}
         </div>}
       </div>
       <Card className="detail-art"><ProductArtwork product={product} preload /></Card>
     </section>
+    {product.longDescription?.[locale] && <p className="detail-section">{product.longDescription[locale]}</p>}
+    {(product.github || product.video) && <div className="buttons">{product.github && <ButtonLink href={product.github} variant="secondary">GitHub</ButtonLink>}{product.video && <ButtonLink href={product.video} variant="secondary">{locale==="tr"?"Videoyu aç":"Watch video"}</ButtonLink>}</div>}
     <ScreenshotGallery screenshots={product.screenshots} locale={locale} />
     {product.features[locale].length > 0 && <section className="detail-section" aria-labelledby="features-title">
       <h2 id="features-title">{t("features")}</h2>

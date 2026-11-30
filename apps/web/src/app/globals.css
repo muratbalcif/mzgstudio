@@ -275,3 +275,7 @@ h3 { font-size: 21px; line-height: 1.2; letter-spacing: -.04em; font-weight: 700
 .analytics-settings div { display: flex; gap: 8px; flex-wrap: wrap; }
 .error-panel { min-height: 65vh; padding-block: 48px; }
 .error-panel > a { margin-top: 15px; }
+
+.contact-actions,.contact-form,.contact-form label{display:grid;gap:8px}
+.contact-form input,.contact-form textarea{min-width:0;width:100%;border:1px solid var(--line);border-radius:var(--control-radius);background:var(--canvas);padding:8px 10px}
+.contact-form button:disabled{opacity:.55;cursor:default}

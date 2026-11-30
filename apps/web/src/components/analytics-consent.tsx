@@ -39,12 +39,15 @@ function setChoice(choice: Exclude<Choice, null>) {
   window.dispatchEvent(new Event(changeEvent));
 }
 
-export function AnalyticsConsent({ measurementId }: { measurementId: string }) {
+export function useAnalyticsChoice() { return useSyncExternalStore(subscribe, savedChoice, () => null); }
+
+export function AnalyticsConsent({ measurementId }: { measurementId?: string }) {
   const t = useTranslations("system");
-  const choice = useSyncExternalStore(subscribe, savedChoice, () => null);
+  const choice = useAnalyticsChoice();
   const pathname = usePathname();
 
   useEffect(() => {
+    if (!measurementId) return;
     const analytics = window;
     analytics[`ga-disable-${measurementId}`] = choice !== "granted";
     if (choice !== "granted") {

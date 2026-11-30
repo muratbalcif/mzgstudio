@@ -6,10 +6,10 @@ export function StoreBadges({ links, locale }: { links: Product["storeLinks"]; l
   const t = useTranslations("system");
   const tr = locale === "tr";
   return <>
-    {links.appStore && <a className="download-badge app-store-badge" href={links.appStore}>
+    {links.appStore && <a className="download-badge app-store-badge" data-event="app_store" href={links.appStore}>
       <Image unoptimized src={`/store-badges/app-store-${locale}.svg`} width={tr ? 151 : 120} height={40} alt={t("appStore")} />
     </a>}
-    {links.googlePlay && <a className="download-badge google-play-badge" href={links.googlePlay}>
+    {links.googlePlay && <a className="download-badge google-play-badge" data-event="google_play" href={links.googlePlay}>
       <Image unoptimized src={`/store-badges/google-play-${locale}.png`} width={646} height={250} alt={t("googlePlay")} />
     </a>}
   </>;
