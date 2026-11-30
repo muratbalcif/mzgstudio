@@ -16,7 +16,8 @@
     "drizzle-orm": "^0.45.0",
     "@mzg/database": "workspace:*",
     "@mzg/shared": "workspace:*",
-    "@mzg/validation": "workspace:*"
+    "@mzg/validation": "workspace:*",
+    "image-size": "^2.0.2"
   },
   "devDependencies": {
     "wrangler": "^4.0.0",

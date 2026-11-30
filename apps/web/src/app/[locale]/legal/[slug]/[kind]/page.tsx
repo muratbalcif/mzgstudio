@@ -11,7 +11,7 @@ type Props = PageProps<"/[locale]/legal/[slug]/[kind]">;
 export const dynamicParams = false;
 
 export function generateStaticParams() {
-  return legalProducts.flatMap(({ slug }) => legalKinds.map((kind) => ({ slug, kind })));
+  return legalProducts.flatMap(({ slug }) => legalKinds.filter((kind) => getLegalDocument(slug, kind)).map((kind) => ({ slug, kind })));
 }
 
 async function resolve({ params }: Props) {
@@ -63,7 +63,7 @@ export default async function LegalDocument(props: Props) {
         <h2>{t("sources")}</h2><ul>{doc.sources.map(({ href, label }) => <li key={href}><a href={href}>{label[locale]}</a></li>)}</ul>
       </section> : null}
       <nav className="legal-subnav" aria-label={t("navigation")}>
-        {legalKinds.filter((item) => item !== kind).map((item) => <Link key={item} href={documentHref(item)}>{t(item)}</Link>)}
+        {legalKinds.filter((item) => item !== kind && getLegalDocument(slug, item)).map((item) => <Link key={item} href={documentHref(item)}>{t(item)}</Link>)}
       </nav>
     </article>
   </CatalogShell>;

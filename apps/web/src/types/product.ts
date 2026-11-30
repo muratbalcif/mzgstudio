@@ -29,12 +29,19 @@ export interface Product {
   storeLinks: Partial<Record<Store, string>>;
   storeListings?: Partial<Record<Store, StoreListing>>;
   website?: string;
+  video?: string;
+  github?: string;
+  customIcon?: ProductScreenshot;
+  cover?: ProductScreenshot;
+  related?: readonly string[];
+  longDescription?: Localized<string>;
+  seo?: {title?:Localized<string>;description?:Localized<string>;canonical?:string;image?:string;noindex?:boolean;structuredData?:Record<string,unknown>};
   support?: string;
   featured: boolean;
   order: number;
   theme: "rose" | "mint" | "blue" | "amber" | "violet";
 }
 
-export type ProductPreview = Pick<Product, "slug" | "name" | "category" | "description" | "features" | "icon" | "platforms" | "featured" | "theme"> & {
+export type ProductPreview = Pick<Product, "slug" | "name" | "category" | "description" | "features" | "icon" | "platforms" | "featured" | "theme" | "customIcon"> & {
   storeListings?: Partial<Record<Store, Pick<StoreListing, "name" | "icon">>>;
 };

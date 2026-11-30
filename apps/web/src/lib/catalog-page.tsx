@@ -9,9 +9,9 @@ import type { Category, Product, ProductPreview } from "../types/product";
 
 type CategoryProps = { params: Promise<{ locale: string }> };
 
-function preview({ slug, name, category, description, features, icon, platforms, featured, theme, storeListings }: Product): ProductPreview {
+function preview({ slug, name, category, description, features, icon, platforms, featured, theme, customIcon, storeListings }: Product): ProductPreview {
   return {
-    slug, name, category, description, features, icon, platforms, featured, theme,
+    slug, name, category, description, features, icon, platforms, featured, theme, customIcon,
     storeListings: Object.fromEntries(Object.entries(storeListings ?? {}).map(([store, listing]) => [store, { name: listing.name, icon: listing.icon }])),
   };
 }

@@ -1,0 +1,20 @@
+{
+  "name": "mzgstudio-api",
+  "main": "../../apps/api/src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "api.mzgstudio.com", "custom_domain": true }],
+  "vars": {
+    "APP_ENV": "production",
+    "API_HOST": "api.mzgstudio.com",
+    "ADMIN_ORIGIN": "https://admin.mzgstudio.com",
+    "WEB_ORIGIN": "https://mzgstudio.com",
+    "ACCESS_ISSUER": "https://YOUR-TEAM.cloudflareaccess.com",
+    "ACCESS_AUDIENCE": "YOUR-ACCESS-APPLICATION-AUD"
+  },
+  "triggers": { "crons": ["*/5 * * * *"] },
+  "d1_databases": [{ "binding": "DB", "database_name": "mzgstudio", "database_id": "YOUR-D1-ID", "migrations_dir": "../../packages/database/migrations" }],
+  "kv_namespaces": [{ "binding": "PUBLIC_CACHE", "id": "YOUR-KV-ID" }],
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "YOUR-PRIVATE-R2-BUCKET" }]
+}

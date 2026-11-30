@@ -14,3 +14,6 @@ dist/
 !.dev.vars.example
 /apps/web/src/data/generated-publication.json
 /apps/web/public/publication.json
+
+/infra/cloudflare/production.wrangler.jsonc
+/apps/web/public/products/cms/

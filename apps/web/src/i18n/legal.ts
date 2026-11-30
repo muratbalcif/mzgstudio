@@ -1,14 +1,14 @@
 export const legalMessages = {
   en: {
     title: "Legal & Support", intro: "Find product privacy information, terms, support and account or data deletion instructions.",
-    privacy: "Privacy policy", terms: "Terms", support: "Support", "account-deletion": "Account & data deletion",
+    cookies: "Cookie policy", faq: "FAQ", privacy: "Privacy policy", terms: "Terms", support: "Support", "account-deletion": "Account & data deletion",
     navigation: "Legal and support pages", sources: "Official sources and contact", version: "Center version", updated: "Last updated", effective: "Effective date",
     sourceUpdated: "Source last updated", unconfirmed: "Unconfirmed", review: "Needs review",
     website: "Website analytics", websiteText: "If you allow analytics and this site is configured for Google Analytics 4, it loads Google’s tag to measure page visits. The site remembers your choice in this browser. You can change it from the footer. This setting applies to the website.",
   },
   tr: {
     title: "Yasal Bilgiler ve Destek", intro: "Ürünlerin gizlilik bilgilerine, kullanım koşullarına, destek ve hesap veya veri silme talimatlarına ulaşın.",
-    privacy: "Gizlilik politikası", terms: "Kullanım koşulları", support: "Destek", "account-deletion": "Hesap ve veri silme",
+    cookies: "Çerez politikası", faq: "Sıkça sorulan sorular", privacy: "Gizlilik politikası", terms: "Kullanım koşulları", support: "Destek", "account-deletion": "Hesap ve veri silme",
     navigation: "Yasal bilgi ve destek sayfaları", sources: "Resmî kaynaklar ve iletişim", version: "Merkez belge sürümü", updated: "Son güncelleme", effective: "Yürürlük tarihi",
     sourceUpdated: "Kaynağın son güncellemesi", unconfirmed: "Doğrulanmadı", review: "İnceleme gerekli",
     website: "Web sitesi analitiği", websiteText: "Analitiğe izin verirseniz ve site Google Analytics 4 için yapılandırılmışsa sayfa ziyaretlerini ölçmek için Google etiketi yüklenir. Site seçiminizi bu tarayıcıda saklar. Seçimi alt bölümden değiştirebilirsiniz. Bu ayar yalnızca web sitesi için geçerlidir.",

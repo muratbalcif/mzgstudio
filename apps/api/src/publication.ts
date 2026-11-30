@@ -1,0 +1,108 @@
+import { Hono } from "hono";
+import { id, now, type Env } from "./env";
+import { list, mutate, unpack, type Api, type Row } from "./repository";
+
+export const publicationRoutes = new Hono<Api>();
+
+export async function activeSnapshot(env: Env) {
+  const row = await env.DB.prepare("SELECT id,snapshot FROM publication_jobs WHERE status='SUCCEEDED' ORDER BY updated_at DESC LIMIT 1").first<{id:string;snapshot:string}>();
+  return row ? { id:row.id, ...JSON.parse(row.snapshot) } as Snapshot : undefined;
+}
+
+interface Snapshot {
+  id: string;
+  products: Row[];
+  legal: Record<string, Record<string, Row>>;
+  settings: Row;
+  appAds: string;
+  media: Row[];
+}
+
+async function snapshot(env: Env) {
+  const [products, legalRows, settings, sellers, media, social] = await Promise.all([
+    list(env.DB,"SELECT * FROM products WHERE status='PUBLISHED' AND deleted_at IS NULL ORDER BY display_order,id"),
+    list(env.DB,"SELECT p.slug,d.kind,v.payload FROM legal_documents d JOIN products p ON p.id=d.product_id JOIN legal_document_versions v ON v.id=d.published_version_id WHERE p.status='PUBLISHED' AND p.deleted_at IS NULL"),
+    env.DB.prepare("SELECT payload FROM site_settings WHERE id='global'").first<{payload:string}>(),
+    list(env.DB,"SELECT s.* FROM ad_sellers s JOIN ad_networks n ON n.id=s.network_id WHERE s.enabled=1 AND s.verified=1 AND n.enabled=1 ORDER BY s.domain,s.publisher_id"),
+    list(env.DB,"SELECT DISTINCT m.id,m.mime,m.width,m.height,m.alt FROM media_assets m JOIN product_media pm ON pm.asset_id=m.id JOIN products p ON p.id=pm.product_id WHERE p.status='PUBLISHED' AND p.deleted_at IS NULL AND m.deleted_at IS NULL"),
+    list(env.DB,"SELECT label,url FROM social_links ORDER BY display_order,id"),
+  ]);
+  if (!products.length) throw new Error("NO_PUBLISHED_PRODUCTS");
+  const legal: Record<string, Record<string, Row>> = Object.create(null);
+  for (const row of legalRows) {
+    const slug = String(row.slug);
+    legal[slug] ??= Object.create(null);
+    legal[slug][String(row.kind)] = JSON.parse(String(row.payload));
+  }
+  return {
+    products: products.map((row) => unpack(row).payload), legal,
+    settings: { ...(settings ? JSON.parse(settings.payload) : {}), social },
+    media: media.map((item) => ({ ...item, alt: JSON.parse(String(item.alt)) })),
+    appAds: sellers.map((row) => [row.domain,row.publisher_id,row.relationship,row.certification].filter(Boolean).join(", ")).join("\n") + (sellers.length ? "\n" : ""),
+  };
+}
+
+function deployHook(env: Env) {
+  if (!env.PAGES_DEPLOY_HOOK) return;
+  const url = new URL(env.PAGES_DEPLOY_HOOK);
+  if (url.origin !== "https://api.cloudflare.com" || !url.pathname.includes("/pages/webhooks/deploy_hooks/")) return;
+  return url;
+}
+
+async function trigger(env: Env, job: string) {
+  const hook = deployHook(env);
+  if (!hook) throw new Error("DEPLOY_HOOK_MISSING");
+  // A transport failure may be ambiguous: leave the job pending for reconciliation.
+  const response = await fetch(hook, { method: "POST", signal: AbortSignal.timeout(10000) });
+  if (!response.ok) {
+    await env.DB.prepare("UPDATE publication_jobs SET status='FAILED',message=?,updated_at=? WHERE id=? AND status='PENDING'").bind(`Pages hook HTTP ${response.status}`,now(),job).run();
+    throw new Error("DEPLOY_HOOK_FAILED");
+  }
+  await env.DB.prepare("UPDATE publication_jobs SET status='DEPLOYING', updated_at=? WHERE id=? AND status='PENDING'").bind(now(),job).run();
+}
+
+publicationRoutes.get("/", async (c) => c.json({ items: await list(c.env.DB,"SELECT id,status,previous_id,created_at,updated_at,message FROM publication_jobs ORDER BY created_at DESC LIMIT 100") }));
+publicationRoutes.post("/", async (c) => {
+  if (!deployHook(c.env)) return c.json({error:"DEPLOY_HOOK_MISSING"},503);
+  const job = id();
+  const data = await snapshot(c.env);
+  const prior = await activeSnapshot(c.env);
+  await mutate(c,"publications","publish",job,[c.env.DB.prepare("INSERT INTO publication_jobs VALUES (?,'PENDING',?,?,?,?,NULL)")
+    .bind(job,JSON.stringify(data),prior?.id ?? null,now(),now())]);
+  try { await trigger(c.env,job); } catch { return c.json({error:"DEPLOY_HOOK_FAILED",id:job},502); }
+  return c.json({id:job},202);
+});
+publicationRoutes.post("/:id/retry", async (c) => {
+  if (!deployHook(c.env)) return c.json({error:"DEPLOY_HOOK_MISSING"},503);
+  const old = await c.env.DB.prepare("SELECT * FROM publication_jobs WHERE id=? AND status IN ('FAILED','SUCCEEDED')").bind(c.req.param("id")).first();
+  if (!old) return c.json({error:"NOT_FOUND"},404);
+  const job = id();
+  const prior = await activeSnapshot(c.env);
+  await mutate(c,"publications",old.status === "SUCCEEDED" ? "rollback" : "retry",job,[c.env.DB.prepare("INSERT INTO publication_jobs VALUES (?,'PENDING',?,?,?,?,NULL)").bind(job,String(old.snapshot),prior?.id ?? null,now(),now())]);
+  try { await trigger(c.env,job); } catch { return c.json({error:"DEPLOY_HOOK_FAILED",id:job},502); }
+  return c.json({id:job},202);
+});
+publicationRoutes.post("/reconcile", async (c) => c.json({ status: await reconcile(c.env,c.get("actor").id) }));
+
+export async function reconcile(env: Env, actor: string | null = null) {
+  if (!env.WEB_ORIGIN) return "unconfigured";
+  const job = await env.DB.prepare("SELECT id,created_at FROM publication_jobs WHERE status IN ('PENDING','DEPLOYING') LIMIT 1").first<{id:string;created_at:string}>();
+  if (!job) return "idle";
+  let published: {id?:string} | undefined;
+  try {
+    const url = new URL("/publication.json",env.WEB_ORIGIN);
+    url.searchParams.set("check",id());
+    const response = await fetch(url,{cache:"no-store",redirect:"error",signal:AbortSignal.timeout(8000)});
+    if (response.ok) published = await response.json();
+  } catch { /* A failed poll cannot promote the candidate. */ }
+  const status = published?.id === job.id ? "SUCCEEDED" : Date.now() - Date.parse(job.created_at) > 30*60*1000 ? "FAILED" : null;
+  if (!status) return "deploying";
+  const update = env.DB.prepare("UPDATE publication_jobs SET status=?,updated_at=?,message=? WHERE id=? AND status IN ('PENDING','DEPLOYING')").bind(status,now(),status === "FAILED" ? "Deployment was not observed before the deadline." : null,job.id);
+  const record = env.DB.prepare("INSERT INTO audit_logs VALUES (?,?,?,?,?,?)").bind(id(),actor,"reconcile","publications",job.id,now());
+  await env.DB.batch([update,record]);
+  return status;
+}
+
+export async function saveBootstrapSnapshot(env: Env) {
+  return snapshot(env);
+}

@@ -3,10 +3,10 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "node scripts/prepare-snapshot.mjs && next build",
+    "dev": "node scripts/prepare-snapshot.mjs && next dev",
+    "build": "node scripts/prepare-snapshot.mjs && next build && node scripts/finalize-export.mjs",
     "lint": "eslint .",
-    "typecheck": "next typegen && tsc --noEmit",
+    "typecheck": "node scripts/prepare-snapshot.mjs && next typegen && tsc --noEmit",
     "sync:stores": "node --use-system-ca --import tsx scripts/sync-stores.ts",
     "test:seo": "node --test scripts/test-seo.mjs"
   },

@@ -1,3 +1,4 @@
+import { snapshotProducts } from "./publication";
 import { withStoreMetadata } from "./store-catalog";
 import type { Category, Product } from "../types/product";
 import { screenshots } from "./screenshots";
@@ -83,7 +84,8 @@ const catalog: readonly Product[] = [
   },
 ];
 
-export const publishedProducts = withStoreMetadata(catalog).filter(({ status }) => status === "published").sort((first, second) => first.order - second.order);
+export const seedCatalog = withStoreMetadata(catalog);
+export const publishedProducts = (snapshotProducts() ?? seedCatalog).filter(({ status }) => status === "published").sort((first, second) => first.order - second.order);
 
 export function getProducts(category: Category) {
   return publishedProducts.filter((product) => product.category === category);

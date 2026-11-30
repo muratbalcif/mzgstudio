@@ -7,3 +7,5 @@ allowBuilds:
   esbuild: true
   sharp: true
   workerd: true
+  '@parcel/watcher': true
+  '@swc/core': true

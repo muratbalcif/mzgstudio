@@ -1,6 +1,6 @@
 import type { Localized } from "../../types/product";
 
-export const legalKinds = ["privacy", "terms", "support", "account-deletion"] as const;
+export const legalKinds = ["privacy", "terms", "support", "account-deletion", "cookies", "faq"] as const;
 export type LegalKind = (typeof legalKinds)[number];
 
 export interface LegalVersion {
@@ -13,7 +13,7 @@ export interface LegalVersion {
   review?: Localized<string>;
 }
 
-export type ProductLegal = Record<LegalKind, LegalVersion>;
+export type ProductLegal = Partial<Record<LegalKind, LegalVersion>>;
 
 export const storeSupport = "mailto:muratbalci269@gmail.com";
 export const supportSource = (href: string, en: string, tr: string) => ({ href, label: { en, tr } });
