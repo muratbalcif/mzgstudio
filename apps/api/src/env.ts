@@ -10,7 +10,7 @@ export interface Env {
   API_HOST?: string;
   TURNSTILE_SECRET?: string;
   PUBLICATION_BUILD_TOKEN?: string;
-  PAGES_DEPLOY_HOOK?: string;
+  WEB_DEPLOY_HOOK?: string;
   RATE_LIMIT_SALT?: string;
   SCHEDULED_STORE_SYNC?: string;
   RESEND_API_KEY?: string;

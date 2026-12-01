@@ -23,5 +23,6 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+      - run: pnpm dry-run:web && pnpm dry-run:admin
       - run: pnpm --filter @mzg/admin exec playwright install --with-deps chromium
       - run: pnpm --filter @mzg/admin exec playwright test

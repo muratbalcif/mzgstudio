@@ -37,7 +37,7 @@ beforeEach(()=>{
   sqlite.exec(readFileSync(new URL("../../../packages/database/migrations/0001_initial.sql",import.meta.url),"utf8"));
   sqlite.prepare("INSERT INTO admin_users VALUES (?,?,?,?,?,?)").run(actorId,"owner@example.test","OWNER",1,timestamp,timestamp);
   const kv=new Map();background=[];
-  env={DB:binding(),APP_ENV:"production",API_HOST:"api.mzgstudio.com",ADMIN_ORIGIN:admin,WEB_ORIGIN:web,ACCESS_ISSUER:issuer,ACCESS_AUDIENCE:audience,RATE_LIMIT_SALT:"integration test salt",PUBLICATION_BUILD_TOKEN:"build-test-token",PAGES_DEPLOY_HOOK:"https://api.cloudflare.com/client/v4/pages/webhooks/deploy_hooks/test",TURNSTILE_SECRET:"test",PUBLIC_CACHE:{get:(key)=>kv.get(key),put:(key,value)=>kv.set(key,JSON.parse(value))}};
+  env={DB:binding(),APP_ENV:"production",API_HOST:"api.mzgstudio.com",ADMIN_ORIGIN:admin,WEB_ORIGIN:web,ACCESS_ISSUER:issuer,ACCESS_AUDIENCE:audience,RATE_LIMIT_SALT:"integration test salt",PUBLICATION_BUILD_TOKEN:"build-test-token",WEB_DEPLOY_HOOK:"https://api.cloudflare.com/client/v4/workers/builds/deploy_hooks/test",TURNSTILE_SECRET:"test",PUBLIC_CACHE:{get:(key)=>kv.get(key),put:(key,value)=>kv.set(key,JSON.parse(value))}};
   vi.stubGlobal("fetch",vi.fn(async(url)=>{
     if(String(url).includes("/cdn-cgi/access/certs"))return Response.json({keys:[jwk]});
     if(String(url).includes("turnstile"))return Response.json({success:true,hostname:"mzgstudio.com",action:"contact"});

@@ -6,4 +6,4 @@
 - `packages/database` contains D1 migrations and Drizzle schemas. D1 is the editorial database. R2 holds private originals and KV caches only successful publication snapshots.
 - `packages/shared`, `packages/validation`, and `packages/ui` contain domain constants, input schemas, and UI primitives.
 
-Publishing freezes selected editorial rows in D1, posts to a Pages deploy hook, and verifies the deployed marker before switching the public API pointer. The build-only endpoint and R2 downloads require a separate secret. Changes that stay in draft have no effect on the export.
+Publishing freezes selected editorial rows in D1, posts to a Workers Builds deploy hook, and verifies the deployed marker before switching the public API pointer. The build-only endpoint and R2 downloads require a separate secret. Changes that stay in draft have no effect on the export.

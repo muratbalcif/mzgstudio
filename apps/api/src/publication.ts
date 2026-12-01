@@ -46,9 +46,9 @@ async function snapshot(env: Env) {
 }
 
 function deployHook(env: Env) {
-  if (!env.PAGES_DEPLOY_HOOK) return;
-  const url = new URL(env.PAGES_DEPLOY_HOOK);
-  if (url.origin !== "https://api.cloudflare.com" || !url.pathname.includes("/pages/webhooks/deploy_hooks/")) return;
+  if (!env.WEB_DEPLOY_HOOK) return;
+  const url = new URL(env.WEB_DEPLOY_HOOK);
+  if (url.origin !== "https://api.cloudflare.com" || !/^\/client\/v4\/workers\/builds\/deploy_hooks\/[^/]+$/.test(url.pathname)) return;
   return url;
 }
 
@@ -56,9 +56,9 @@ async function trigger(env: Env, job: string) {
   const hook = deployHook(env);
   if (!hook) throw new Error("DEPLOY_HOOK_MISSING");
   // A transport failure may be ambiguous: leave the job pending for reconciliation.
-  const response = await fetch(hook, { method: "POST", signal: AbortSignal.timeout(10000) });
+  const response = await fetch(hook, { method: "POST", signal: AbortSignal.timeout(10000), redirect: "error" });
   if (!response.ok) {
-    await env.DB.prepare("UPDATE publication_jobs SET status='FAILED',message=?,updated_at=? WHERE id=? AND status='PENDING'").bind(`Pages hook HTTP ${response.status}`,now(),job).run();
+    await env.DB.prepare("UPDATE publication_jobs SET status='FAILED',message=?,updated_at=? WHERE id=? AND status='PENDING'").bind(`Workers Builds hook HTTP ${response.status}`,now(),job).run();
     throw new Error("DEPLOY_HOOK_FAILED");
   }
   await env.DB.prepare("UPDATE publication_jobs SET status='DEPLOYING', updated_at=? WHERE id=? AND status='PENDING'").bind(now(),job).run();

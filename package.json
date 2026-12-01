@@ -10,7 +10,16 @@
     "build": "turbo run build",
     "sync:stores": "pnpm --filter @mzg/web sync:stores",
     "test:seo": "pnpm --filter @mzg/web test:seo",
-    "seed:sql": "pnpm --filter @mzg/web exec node scripts/prepare-snapshot.mjs && tsx scripts/seed.ts"
+    "seed:sql": "pnpm --filter @mzg/web exec node scripts/prepare-snapshot.mjs && tsx scripts/seed.ts",
+    "validate:production": "node scripts/production-wrangler.mjs",
+    "build:web": "pnpm --filter @mzg/web build",
+    "build:admin": "pnpm --filter @mzg/admin build",
+    "deploy:web": "pnpm --filter @mzg/web exec wrangler deploy --config wrangler.jsonc",
+    "deploy:admin": "pnpm --filter @mzg/admin exec wrangler deploy --config wrangler.jsonc",
+    "deploy:api": "pnpm validate:production --verify-account && pnpm --filter @mzg/api exec wrangler deploy --config ../../infra/cloudflare/production.wrangler.jsonc",
+    "dry-run:web": "pnpm --filter @mzg/web exec wrangler deploy --config wrangler.jsonc --dry-run",
+    "dry-run:admin": "pnpm --filter @mzg/admin exec wrangler deploy --config wrangler.jsonc --dry-run",
+    "dry-run:api": "pnpm validate:production && pnpm --filter @mzg/api exec wrangler deploy --config ../../infra/cloudflare/production.wrangler.jsonc --dry-run"
   },
   "devDependencies": {
     "turbo": "^2.8.0",

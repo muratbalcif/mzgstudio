@@ -15,6 +15,12 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       MZG_WRANGLER_CONFIG: ${{ secrets.MZG_WRANGLER_CONFIG }}
+      CLOUDFLARE_D1_NAME: ${{ vars.CLOUDFLARE_D1_NAME }}
+      CLOUDFLARE_D1_ID: ${{ vars.CLOUDFLARE_D1_ID }}
+      CLOUDFLARE_KV_ID: ${{ vars.CLOUDFLARE_KV_ID }}
+      CLOUDFLARE_R2_BUCKET: ${{ vars.CLOUDFLARE_R2_BUCKET }}
+      CLOUDFLARE_ACCESS_ISSUER: ${{ vars.CLOUDFLARE_ACCESS_ISSUER }}
+      CLOUDFLARE_ACCESS_AUDIENCE: ${{ vars.CLOUDFLARE_ACCESS_AUDIENCE }}
       WRANGLER_SEND_METRICS: "false"
     steps:
       - uses: actions/checkout@v4
@@ -25,10 +31,9 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint && pnpm typecheck && pnpm test
+      - run: pnpm validate:production --verify-account
+      - run: pnpm dry-run:api
       - name: Apply migrations and deploy
         run: |
-          test -n "$MZG_WRANGLER_CONFIG"
-          umask 077
-          printf '%s\n' "$MZG_WRANGLER_CONFIG" > infra/cloudflare/production.wrangler.jsonc
           pnpm --dir apps/api exec wrangler d1 migrations apply DB --remote --config ../../infra/cloudflare/production.wrangler.jsonc
-          pnpm --dir apps/api exec wrangler deploy --config ../../infra/cloudflare/production.wrangler.jsonc
+          pnpm --filter @mzg/api exec wrangler deploy --config ../../infra/cloudflare/production.wrangler.jsonc

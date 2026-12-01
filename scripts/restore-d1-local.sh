@@ -5,4 +5,4 @@ if [[ $# != 2 || ! -f "$1" || -e "$2" ]]; then
   exit 2
 fi
 root="$(cd "$(dirname "$0")/.." && pwd)"
-pnpm --dir "$root/apps/api" exec wrangler d1 execute DB --local --persist-to "$PWD/$2" --file "$PWD/$1"
+pnpm --dir "$root/apps/api" exec wrangler d1 execute DB --config wrangler.local.jsonc --local --persist-to "$PWD/$2" --file "$PWD/$1"
