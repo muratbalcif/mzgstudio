@@ -7,7 +7,7 @@
     "lint": "eslint src",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "build": "wrangler deploy --config wrangler.bundle.jsonc --dry-run --outdir dist"
+    "build": "node build.mjs"
   },
   "dependencies": {
     "hono": "^4.0.0",

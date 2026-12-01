@@ -1,8 +1,10 @@
-import { readFile, writeFile, rename, rm } from "node:fs/promises";
+import { mkdir, readFile, writeFile, rename, rm } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 
 const templatePath = new URL("../infra/cloudflare/production.wrangler.example.jsonc", import.meta.url);
 const configPath = new URL("../infra/cloudflare/production.wrangler.jsonc", import.meta.url);
+const deployPointer = new URL("../apps/api/.wrangler/deploy/config.json", import.meta.url);
+const hostedBuild = Boolean(process.env.WORKERS_CI && !["0", "false"].includes(process.env.WORKERS_CI));
 const setting = {
   d1Name: "CLOUDFLARE_D1_NAME", d1Id: "CLOUDFLARE_D1_ID", kvId: "CLOUDFLARE_KV_ID",
   r2: "CLOUDFLARE_R2_BUCKET", issuer: "CLOUDFLARE_ACCESS_ISSUER", audience: "CLOUDFLARE_ACCESS_AUDIENCE",
@@ -78,6 +80,7 @@ async function verifyAccount(config) {
 }
 
 try {
+  if (hostedBuild) await rm(deployPointer, { force: true });
   const template = parse(await readFile(templatePath, "utf8"), "Production template");
   const providedCount = Object.values(setting).filter((key) => process.env[key]).length;
   let candidate;
@@ -94,12 +97,20 @@ try {
     candidate = parse(existing, "Production Wrangler configuration");
   }
   const config = validated(template, candidate);
-  if (process.argv.includes("--verify-account")) await verifyAccount(config);
+  if (hostedBuild || process.argv.includes("--verify-account")) await verifyAccount(config);
   const temporary = new URL(`${configPath.href}.${randomUUID()}.tmp`);
   try {
     await writeFile(temporary, JSON.stringify(config, null, 2) + "\n", { mode: 0o600 });
     await rename(temporary, configPath);
   } finally { await rm(temporary, { force: true }); }
+  if (hostedBuild) {
+    await mkdir(new URL("./", deployPointer), { recursive: true });
+    const pointerTemp = new URL(`${deployPointer.href}.${randomUUID()}.tmp`);
+    try {
+      await writeFile(pointerTemp, JSON.stringify({ configPath: "../../../../infra/cloudflare/production.wrangler.jsonc" }) + "\n", { mode: 0o600 });
+      await rename(pointerTemp, deployPointer);
+    } finally { await rm(pointerTemp, { force: true }); }
+  }
   console.log("Validated production API Wrangler configuration.");
 } catch (error) {
   console.error(error instanceof Error ? error.message : "Production Wrangler validation failed.");
