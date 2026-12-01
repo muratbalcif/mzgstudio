@@ -15,3 +15,9 @@ The manual **Deploy API** GitHub workflow runs from main using a protected produ
 Replace the generic `npx wrangler deploy` command with `pnpm deploy:web`, `pnpm deploy:admin`, or `pnpm deploy:api` for the corresponding Worker. Keep the Cloudflare build root at the repository root. API deploy resolves only `infra/cloudflare/production.wrangler.jsonc` after validation and verifies actual account resources before invoking Wrangler. Run `pnpm dry-run:web`, `pnpm dry-run:admin` and `pnpm dry-run:api` after building to check each bundle. The last command requires the actual production binding and Access settings.
 
 [App-specific settings and required credentials](CLOUDFLARE_SETUP.md)
+
+### If a hosted API build detects Hono
+
+In **mzgstudio-api → Settings → Builds**, use the repository root, set **Build command** to `pnpm validate:production`, and set **Deploy command** to `pnpm deploy:api`. A bare `pnpm --filter @mzg/api exec wrangler deploy` invokes framework auto-detection because the production config is generated under `infra/cloudflare`. The regular `pnpm --filter @mzg/api build` is a bundle check using `wrangler.bundle.jsonc` with no resource bindings. The development server alone uses `wrangler.local.jsonc`.
+
+The pnpm workspace skips the unused next-intl extraction dependency's `@swc/core` install hook. Next.js uses its own `@next/swc` compiler for the build. The site loads existing translations without running next-intl message extraction.
