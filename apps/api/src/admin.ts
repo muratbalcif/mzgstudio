@@ -1,3 +1,4 @@
+import { formatAppAds, parseAppAds } from "./app-ads";
 import { Hono } from "hono";
 import { z } from "zod";
 import { canOperate } from "@mzg/shared";
@@ -101,11 +102,44 @@ async function saveUser(c:C,target:string,create=false){
   ]);
   return c.json({id:target},create?201:200);
 }
+const visibleSellers = "SELECT s.* FROM ad_sellers s JOIN ad_networks n ON n.id=s.network_id WHERE s.enabled=1 AND s.verified=1 AND n.enabled=1 ORDER BY s.domain,s.publisher_id";
 adminRoutes.get("/ads",async(c)=>c.json({
   networks:await list(c.env.DB,"SELECT * FROM ad_networks ORDER BY name"),
   sellers:await list(c.env.DB,"SELECT * FROM ad_sellers ORDER BY domain,publisher_id"),
-  preview:(await list(c.env.DB,"SELECT s.* FROM ad_sellers s JOIN ad_networks n ON n.id=s.network_id WHERE s.enabled=1 AND s.verified=1 AND n.enabled=1 ORDER BY s.domain,s.publisher_id")).map(s=>[s.domain,s.publisher_id,s.relationship,s.certification].filter(Boolean).join(", ")).join("\n"),
+  preview:formatAppAds(await list(c.env.DB,visibleSellers)),
 }));
+adminRoutes.put("/ads/app-ads", async (c) => {
+  if (!canOperate(c.get("actor").role)) return c.json({error:"FORBIDDEN"},403);
+  const { content, previous } = z.object({ content:z.string().max(60_000), previous:z.string().max(60_000), verified:z.literal(true) }).parse(await c.req.json());
+  const { entries, issues } = parseAppAds(content);
+  if (issues.length) return c.json({error:"APP_ADS_INVALID",issues},422);
+  if (entries.length > 500) return c.json({error:"APP_ADS_LIMIT"},422);
+
+  const db = c.env.DB;
+  const visible = await list(db, visibleSellers);
+  if (formatAppAds(visible) !== previous) return c.json({error:"APP_ADS_STALE"},409);
+  const at = now();
+  const rows = JSON.stringify(entries.map((item) => ({ ...item, sellerId:id(), networkId:id() })));
+  const visibleIds = JSON.stringify(visible.map((item)=>item.id));
+  await mutate(c,"ads","edit-app-ads","app-ads.txt",[
+    db.prepare(`INSERT INTO ad_networks(id,name,domain,enabled,created_at,updated_at)
+      SELECT json_extract(e.value,'$.networkId'),json_extract(e.value,'$.domain'),json_extract(e.value,'$.domain'),1,?,?
+      FROM json_each(?) e
+      WHERE NOT EXISTS (SELECT 1 FROM ad_networks n WHERE n.enabled=1 AND n.domain=json_extract(e.value,'$.domain'))
+      GROUP BY json_extract(e.value,'$.domain')
+      ON CONFLICT(name) DO NOTHING`).bind(at,at,rows),
+    db.prepare(`INSERT INTO ad_sellers(id,network_id,domain,publisher_id,relationship,certification,enabled,verified,created_at,updated_at)
+      SELECT json_extract(e.value,'$.sellerId'), (SELECT n.id FROM ad_networks n
+      WHERE n.domain=json_extract(e.value,'$.domain') AND n.enabled=1
+      ORDER BY (n.id=(SELECT s.network_id FROM ad_sellers s WHERE s.domain=n.domain AND s.publisher_id=json_extract(e.value,'$.publisherId'))) DESC,n.id LIMIT 1),
+      json_extract(e.value,'$.domain'),json_extract(e.value,'$.publisherId'),json_extract(e.value,'$.relationship'),json_extract(e.value,'$.certification'),1,1,?,?
+      FROM json_each(?) e WHERE 1
+      ON CONFLICT(domain,publisher_id) DO UPDATE SET network_id=excluded.network_id,relationship=excluded.relationship,certification=excluded.certification,enabled=1,verified=1,updated_at=excluded.updated_at`).bind(at,at,rows),
+    db.prepare(`UPDATE ad_sellers SET enabled=0,updated_at=? WHERE id IN (SELECT value FROM json_each(?))
+      AND NOT EXISTS (SELECT 1 FROM json_each(?) e WHERE json_extract(e.value,'$.domain')=ad_sellers.domain AND json_extract(e.value,'$.publisherId')=ad_sellers.publisher_id)`).bind(at,visibleIds,rows),
+  ]);
+  return c.json({ok:true});
+});
 for(const kind of ["networks","sellers"] as const){
   adminRoutes.post(`/ads/${kind}`,(c)=>saveAd(c,kind,id(),true));
   adminRoutes.put(`/ads/${kind}/:id`,(c)=>saveAd(c,kind,uuid.parse(c.req.param("id"))));

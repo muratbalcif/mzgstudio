@@ -146,6 +146,21 @@ describe("admin and public APIs",()=>{
    const {appAds}=JSON.parse(sqlite.prepare("SELECT snapshot FROM publication_jobs").get().snapshot);
    expect(appAds).toBe("example.test, test-approved, DIRECT\n");
  });
+ it("edits the verified app-ads text and disables removed sellers",async()=>{
+   const save=(content,previous="")=>request("admin/ads/app-ads",{method:"PUT",origin:admin,payload:{content,previous,verified:true}});
+   expect((await save("example.test, invalid value, DIRECT")).status).toBe(422);
+   expect((await save("example.test, account-a, DIRECT\nexample.test, account-a, RESELLER")).status).toBe(422);
+   expect((await save("example.test, account-a, DIRECT\nexample.test, account-b, RESELLER")).status).toBe(200);
+   const first=(await (await request("admin/ads")).json()).preview;
+   expect(first).toBe("example.test, account-a, DIRECT\nexample.test, account-b, RESELLER");
+   expect((await save("example.test, account-a, RESELLER",first)).status).toBe(200);
+   expect((await save("",first)).status).toBe(409);
+   const next=await (await request("admin/ads")).json();
+   expect(next.preview).toBe("example.test, account-a, RESELLER");
+   expect(next.sellers.find(s=>s.publisher_id==="account-b").enabled).toBe(0);
+   sqlite.prepare("UPDATE admin_users SET role='EDITOR'").run();
+   expect((await save("",next.preview)).status).toBe(403);
+ });
  it("rejects non-images and MIME-spoofed uploads",()=>{
    const png=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1sAAAAASUVORK5CYII=","base64");
    expect(inspectImage(png,"image/png")).toMatchObject({width:1,height:1});

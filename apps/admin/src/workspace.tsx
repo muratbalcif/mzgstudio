@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { ArrowUpRight, Gamepad2, Globe, Mail, Smartphone } from "lucide-react";
+import { AppAdsEditor } from "./app-ads-editor";
 import { Button, Confirm } from "@mzg/ui";
 import { canOperate, canWrite, categories, productStatuses, roles, type Role } from "@mzg/shared";
 import { product, type ProductInput } from "@mzg/validation";
@@ -161,7 +162,7 @@ export function Workspace(props:Props){
     return <Panel title={t.ads}><div className="toolbar">{operate&&["networks","sellers"].map(kind=><Button key={kind} onClick={()=>setEdit({kind})}>+ {t.new} {kind}</Button>)}</div>
     {edit&&<Form key={text(edit.id||edit.kind)} fields={edit.kind==="networks"?networkFields:sellerFields} value={{...edit,networkId:edit.network_id,publisherId:edit.publisher_id}} t={t} dirty={dirty} submit={(value)=>action(`ads/${edit.kind}${edit.id?`/${edit.id}`:""}`,edit.id?"PUT":"POST",{...value,certification:value.certification||undefined})}/>}
     {["networks","sellers"].map(kind=><Table key={kind} items={rows(data[kind])} cols={kind==="networks"?[["name",t.ads],["domain","Domain"],["id","ID"]]:[["domain","Domain"],["publisher_id","Publisher"],["relationship",t.status]]} empty={t.empty} action={operate?item=><><Button onClick={()=>setEdit({...item,kind})}>{t.edit}</Button>{confirm(t.delete,()=>action(`ads/${kind}/${item.id}`,"DELETE"))}</>:undefined}/>)}
-    <h3>app-ads.txt · {t.preview}</h3><pre>{text(data.preview)||t.empty}</pre></Panel>;
+    <AppAdsEditor value={text(data.preview)} editable={operate} {...{ t, notify }} locale={props.locale} dirty={dirty}/></Panel>;
   }
   if(key==="messages")return <Panel title={t.messages}><div className="toolbar"><input aria-label={t.search} placeholder={t.search} value={q} onChange={e=>setQ(e.target.value)}/><select aria-label={t.status} value={filter} onChange={e=>setFilter(e.target.value)}><option value="">—</option>{["NEW","IN_PROGRESS","RESOLVED","ARCHIVED"].map(v=><option key={v}>{v}</option>)}</select></div>
     {edit&&<article><h3>{text(edit.subject)}</h3><p>{text(edit.name)} · {text(edit.email)}</p><pre>{text(edit.message)}</pre><Form key={text(edit.id)} fields={[{key:"status",options:["NEW","IN_PROGRESS","RESOLVED","ARCHIVED"]},{key:"note",type:"textarea"}]} value={edit} t={t} dirty={dirty} submit={v=>action(`messages/${edit.id}`,"PUT",v)}/></article>}
