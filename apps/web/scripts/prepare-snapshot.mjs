@@ -10,12 +10,16 @@ await rm("public/products/cms", { force: true, recursive: true });
 if (!api) {
   await writeFile(output, "null\n");
 } else {
-  const origin = new URL(api);
+  const origin = new URL(new URL(api).origin); // API serves /api/v1 at the root; drop any path in PUBLICATION_API
   if (origin.protocol !== "https:" && !["localhost","127.0.0.1"].includes(origin.hostname)) throw new Error("Use HTTPS for the publication API.");
   const headers = { authorization: `Bearer ${token}` };
   async function request(path) {
     const result = await fetch(new URL(path,origin),{headers,redirect:"error",signal:AbortSignal.timeout(15000)});
-    if(!result.ok) throw new Error(`Publication API returned HTTP ${result.status} for ${path}`);
+    if(!result.ok){
+      // Error code only (e.g. NOT_FOUND = bad token/host, NO_PUBLICATION = nothing published); never log headers.
+      const code=await result.json().then((body)=>body?.error,()=>undefined);
+      throw new Error(`Publication API returned HTTP ${result.status}${code?` (${code})`:""} for ${new URL(path,origin)}`);
+    }
     return result;
   }
   const snapshot = await (await request("/api/v1/build/snapshot")).json();
