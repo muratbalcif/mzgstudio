@@ -6,7 +6,8 @@
     "dev": "vite --port 5173",
     "lint": "eslint src",
     "typecheck": "tsc --noEmit",
-    "build": "vite build"
+    "build": "vite build",
+    "test": "node --test worker-tests/*.test.mjs"
   },
   "dependencies": {
     "@mzg/shared": "workspace:*",

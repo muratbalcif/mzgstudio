@@ -6,6 +6,12 @@
   "workers_dev": false,
   "preview_urls": false,
   "keep_vars": true,
+  "observability": {
+    "enabled": true,
+    "redact_query_string": true,
+    "logs": { "enabled": true, "invocation_logs": false },
+    "traces": { "enabled": false }
+  },
   "routes": [{ "pattern": "admin.mzgstudio.com", "custom_domain": true }],
   "assets": {
     "directory": "./dist",
