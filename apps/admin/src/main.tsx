@@ -5,6 +5,7 @@ import { Activity, Bell, ChevronDown, ChevronRight, ClipboardList, FileText, Gam
 import { Button } from "@mzg/ui";
 import { api, origin, type Items } from "./api";
 import { messages, type Language } from "./strings";
+import { LegalEditor } from "./legal-editor";
 import { Dashboard, Workspace } from "./workspace";
 import { canWrite, type Role } from "@mzg/shared";
 import "./styles.css";
@@ -74,7 +75,7 @@ function App(){
       <main id="content" tabIndex={-1}>
         <p className="crumb">MZG Admin <ChevronRight size={13}/> {t[section]}</p>
         <div className="title"><h1>{t[section]}</h1>{section==="dashboard"&&canWrite(access.role)&&<Button className="primary" onClick={()=>go("apps")}>{t.new} +</Button>}</div>
-        {section==="dashboard"?<Dashboard t={t} go={go}/>:<Workspace key={section} section={section} locale={locale} t={t} role={access.role} notify={setToast} dirty={setDirty}/>}
+        {section==="dashboard"?<Dashboard t={t} go={go}/>:section==="legal"?<LegalEditor locale={locale} t={t} role={access.role} notify={setToast} dirty={setDirty}/>:<Workspace key={section} section={section} locale={locale} t={t} role={access.role} notify={setToast} dirty={setDirty}/>}
       </main>
       {toast&&<div role="status" className="toast">{toast}</div>}
     </div>

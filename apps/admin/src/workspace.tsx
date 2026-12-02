@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { ArrowUpRight, Gamepad2, Globe, Mail, Smartphone } from "lucide-react";
 import { Button, Confirm } from "@mzg/ui";
-import { canOperate, canWrite, categories, legalKinds, productStatuses, roles, type Role } from "@mzg/shared";
+import { canOperate, canWrite, categories, productStatuses, roles, type Role } from "@mzg/shared";
 import { product, type ProductInput } from "@mzg/validation";
 import type { Section } from "./main";
 import { api, path, type Items, type Row } from "./api";
@@ -104,8 +104,7 @@ export function Workspace(props:Props){
   const change=useMutation({mutationFn:({resource,method,payload}:Command)=>api<Row>(resource,method??"POST",payload),onSuccess:()=>{
     notify(t.success);setEdit(null);dirty(false);void query.invalidateQueries();
   },onError:(e)=>notify(`${t.error}: ${e.message}`)});
-  const selectedLegal=useQuery({queryKey:["legal-versions",edit?.id],queryFn:()=>api<Items>(`legal/${edit?.id}`),enabled:key==="legal"&&!!edit?.id});
-  const productChoices=useQuery({queryKey:["products","choices"],queryFn:()=>api<Items>("products?limit=100"),enabled:key==="legal"||key==="stores"});
+  const productChoices=useQuery({queryKey:["products","choices"],queryFn:()=>api<Items>("products?limit=100"),enabled:key==="stores"});
   const [links,setLinks]=useState<Record<string,string>>({});
   const [storeOptions,setStoreOptions]=useState<Record<string,{applyUrl?:boolean;importMedia?:boolean}>>({});
   const write=canWrite(role), operate=canOperate(role);
@@ -143,12 +142,6 @@ export function Workspace(props:Props){
     {write&&<label className="drop" onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();void fileUpload(e.dataTransfer.files);}}>{t.upload} · PNG / JPEG / WebP<input type="file" multiple accept="image/png,image/jpeg,image/webp" onChange={e=>{if(e.target.files)void fileUpload(e.target.files);}}/>{upload>0&&<progress max="100" value={upload}/>}</label>}
     {edit&&<Form key={text(edit.id)} fields={[{key:"en",label:"Alt EN"},{key:"tr",label:"Alt TR"}]} t={t} value={edit.alt as Row} dirty={dirty} submit={v=>action(`media/${edit.id}`,"PUT",v)}/>}
     <div className="media-grid">{items.map(item=><article key={text(item.id)}><a href={path(`media/${item.id}/file`)}><img loading="lazy" alt={text((item.alt as Row)?.[props.locale]||item.name)} src={path(`media/${item.id}/file`)}/></a><p>{text(item.name)}</p><small>{text(item.width)} × {text(item.height)} · {text(item.folder)}</small><div className="toolbar"><Button onClick={()=>{void navigator.clipboard.writeText(text(item.id)).then(()=>notify(t.success));}}>ID</Button>{write&&<Button onClick={()=>setEdit(item)}>{t.edit}</Button>}{write&&confirm(t.delete,()=>action(`media/${item.id}`,"DELETE"))}</div></article>)}</div>{!items.length&&<p>{t.empty}</p>}
-  </Panel>;
-  if(key==="legal")return <Panel title={t.legal}>
-    {write&&<Button className="primary" onClick={()=>setEdit({})}>+ {t.new}</Button>}
-    {edit&&<Form key={text(edit.id)} t={t} value={{productId:text(edit.product_id),kind:edit.kind??"privacy",en:"",tr:"",publish:false}} dirty={dirty} fields={[{key:"productId",label:"Product ID",options:productChoices.data?.items.map(p=>text(p.id))},{key:"kind",options:legalKinds},{key:"tr",type:"textarea",label:"TR · Markdown"},{key:"en",type:"textarea",label:"EN · Markdown"},{key:"review",type:"json"},{key:"effective",type:"date"},{key:"publish",type:"checkbox",label:t.publish}]} submit={v=>action("legal","POST",{...v,body:{en:v.en,tr:v.tr},effective:v.effective||undefined,review:Object.keys(v.review as object).length?v.review:undefined})} readonly={!write}/>}
-    {selectedLegal.data&&<div><h3>{t.recent}</h3>{selectedLegal.data.items.map(item=><details key={text(item.id)}><summary>v{String(item.version)} · {String(item.created_at)}</summary><pre>{JSON.stringify(item.payload,null,2)}</pre>{operate&&confirm(t.publish,()=>action(`legal/${edit?.id}/publish/${item.id}`))}</details>)}</div>}
-    <Table items={items} cols={[["name",t.legal],["kind",t.status],["updated_at",t.from]]} empty={t.empty} action={item=><Button onClick={()=>setEdit(item)}>{t.preview}</Button>}/>
   </Panel>;
   if(key==="stores")return <Panel title={t.stores}>
     {operate&&confirm(t.retry,()=>action("stores/sync"))}

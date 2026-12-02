@@ -1,3 +1,5 @@
+import type { Category } from "../../types/product";
+
 import { publication } from "../publication";
 import { publishedProducts } from "../products";
 import jungle from "./jungle-gem/v1";
@@ -12,7 +14,13 @@ export const seedLegal: Readonly<Record<string, readonly ProductLegal[]>> = {
   rotawide: [rota], yonababy: [yona],
 };
 
-export const legalProducts = publishedProducts.filter(({ slug }) => publication ? Boolean(publication.legal[slug]) : Boolean(seedLegal[slug]?.length));
+const catalog = new Map(publishedProducts.map((product) => [product.slug, product]));
+export const legalProducts = Object.keys(publication?.legal ?? seedLegal).flatMap<{ slug: string; name: string; category?: Category }>((slug) => {
+  const product = catalog.get(slug);
+  if (product) return [{ slug, name: product.name, category: product.category }];
+  const name = publication?.legalProductNames?.[slug];
+  return name ? [{ slug, name, category: undefined }] : [];
+});
 
 export function getLegalDocument(slug: string, kind: LegalKind) {
   if (!legalProducts.some((product) => product.slug === slug)) return undefined;

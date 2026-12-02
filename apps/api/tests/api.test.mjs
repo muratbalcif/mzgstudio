@@ -91,7 +91,10 @@ describe("admin and public APIs",()=>{
    const baseline="4434a307-089e-4377-b77c-840f7d35c998";
    sqlite.prepare("INSERT INTO publication_jobs VALUES (?,'SUCCEEDED',?,NULL,?,?,NULL)").run(baseline,JSON.stringify({products:[],legal:{},settings:{},appAds:"",media:[]}),timestamp,timestamp);
    const a=await request("public/snapshot",{auth:false});expect(a.headers.get("etag")).toBe(`"${baseline}"`);
-   await request("admin/products",{method:"POST",payload:sample,origin:admin});
+   const draft = await request("admin/products",{method:"POST",payload:sample,origin:admin});
+   const {id:draftId} = await draft.json();
+   const policy = await request("admin/legal",{method:"POST",origin:admin,payload:{productId:draftId,kind:"privacy",body:{en:"Policy",tr:"Politika"},publish:true}});
+   expect(policy.status).toBe(201);
    await request("admin/products",{method:"POST",payload:{...sample,slug:"public-app",status:"PUBLISHED"},origin:admin});
    const next=await request("admin/publications",{method:"POST",origin:admin});
    expect(next.status).toBe(202);
@@ -103,7 +106,10 @@ describe("admin and public APIs",()=>{
    expect((await (await request("admin/publications/reconcile",{method:"POST",origin:admin})).json()).status).toBe("SUCCEEDED");
    const b=await request("public/snapshot",{auth:false});
    expect(b.headers.get("etag")).toBe(`"${id}"`);
-   expect((await b.json()).products.map((p)=>p.slug)).toEqual(["public-app"]);
+   const published = await b.json();
+   expect(published.products.map((p)=>p.slug)).toEqual(["public-app"]);
+   expect(published.legal["sample-app"].privacy.body[0].tr).toBe("Politika");
+   expect(published.legalProductNames["sample-app"]).toBe(sample.name);
  });
  it("creates independent legal revisions and does not publish a draft revision",async()=>{
    const product=await request("admin/products",{method:"POST",payload:sample,origin:admin});const {id}=await product.json();

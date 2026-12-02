@@ -50,7 +50,7 @@ export default async function LegalDocument(props: Props) {
       { href: `/${locale}${path}`, label: `${product.name} · ${t(kind)}` },
     ]} />
     <article className="legal-document">
-      <p className="legal-product"><Link href={`/${locale}/${product.category}/${slug}`}>{product.name}</Link></p>
+      <p className="legal-product">{product.category ? <Link href={`/${locale}/${product.category}/${slug}`}>{product.name}</Link> : product.name}</p>
       <h1>{t(kind)}</h1>
       <dl className="legal-dates">
         <div><dt>{t("version")}</dt><dd>{doc.version}</dd></div>
