@@ -16,6 +16,16 @@ export interface Env {
   RESEND_API_KEY?: string;
   CONTACT_NOTIFY_FROM?: string;
   CONTACT_NOTIFY_TO?: string;
+  /** Firebase project ID for Reflex Rush (and other) player ID tokens. */
+  FIREBASE_PROJECT_ID?: string;
+  /** AES key material for encrypted purchase-token storage (Wrangler secret). */
+  PURCHASE_TOKEN_SECRET?: string;
+  /** HMAC secret for server-to-server grant calls to app backends. */
+  PURCHASE_GRANT_SECRET?: string;
+  /** Google Play service account JSON (Wrangler secret, never committed). */
+  GOOGLE_PLAY_SERVICE_ACCOUNT_JSON?: string;
+  /** Shared bearer secret for Google RTDN push endpoint. */
+  GOOGLE_RTDN_PUSH_SECRET?: string;
 }
 export const now = () => new Date().toISOString();
 export const id = () => crypto.randomUUID();

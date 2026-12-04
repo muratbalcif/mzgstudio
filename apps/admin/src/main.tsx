@@ -1,16 +1,17 @@
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
-import { Activity, Bell, ChevronDown, ChevronRight, ClipboardList, FileText, Gamepad2, Globe, ImageIcon, LayoutDashboard, Mail, Megaphone, Menu, PackageCheck, Search, Settings, Shield, Smartphone, SunMoon, Users } from "lucide-react";
+import { Activity, Bell, ChevronDown, ChevronRight, ClipboardList, FileText, Gamepad2, Globe, ImageIcon, LayoutDashboard, Mail, Megaphone, Menu, PackageCheck, Search, Settings, Shield, ShoppingBag, Smartphone, SunMoon, Users } from "lucide-react";
 import { Button } from "@mzg/ui";
 import { api, origin, type Items } from "./api";
 import { messages, type Language } from "./strings";
 import { LegalEditor } from "./legal-editor";
+import { PurchasesPanel } from "./purchases-panel";
 import { Dashboard, Workspace } from "./workspace";
 import { canWrite, type Role } from "@mzg/shared";
 import "./styles.css";
 
-const sections = {dashboard:LayoutDashboard,apps:Smartphone,games:Gamepad2,web:Globe,media:ImageIcon,stores:PackageCheck,legal:FileText,ads:Megaphone,messages:Mail,analytics:Activity,seo:Search,settings:Settings,users:Users,audit:ClipboardList,publications:Shield} as const;
+const sections = {dashboard:LayoutDashboard,apps:Smartphone,games:Gamepad2,web:Globe,media:ImageIcon,stores:PackageCheck,legal:FileText,ads:Megaphone,purchases:ShoppingBag,messages:Mail,analytics:Activity,seo:Search,settings:Settings,users:Users,audit:ClipboardList,publications:Shield} as const;
 export type Section=keyof typeof sections;
 const query=new QueryClient({defaultOptions:{queries:{retry:false,staleTime:10_000}}});
 function getSection():Section{
@@ -75,7 +76,7 @@ function App(){
       <main id="content" tabIndex={-1}>
         <p className="crumb">MZG Admin <ChevronRight size={13}/> {t[section]}</p>
         <div className="title"><h1>{t[section]}</h1>{section==="dashboard"&&canWrite(access.role)&&<Button className="primary" onClick={()=>go("apps")}>{t.new} +</Button>}</div>
-        {section==="dashboard"?<Dashboard t={t} go={go}/>:section==="legal"?<LegalEditor locale={locale} t={t} role={access.role} notify={setToast} dirty={setDirty}/>:<Workspace key={section} section={section} locale={locale} t={t} role={access.role} notify={setToast} dirty={setDirty}/>}
+        {section==="dashboard"?<Dashboard t={t} go={go}/>:section==="legal"?<LegalEditor locale={locale} t={t} role={access.role} notify={setToast} dirty={setDirty}/>:section==="purchases"?<PurchasesPanel locale={locale} t={t} role={access.role} notify={setToast}/>:<Workspace key={section} section={section} locale={locale} t={t} role={access.role} notify={setToast} dirty={setDirty}/>}
       </main>
       {toast&&<div role="status" className="toast">{toast}</div>}
     </div>

@@ -13,6 +13,9 @@ import { scheduleStoreSync, storeRoutes } from "./stores";
 import { authenticate, limit } from "./security";
 import type { Api } from "./repository";
 import { type Env } from "./env";
+import { purchaseAdminRoutes } from "./purchases/admin-routes";
+import { purchaseRoutes } from "./purchases/routes";
+import { PurchaseReconciliationService } from "./purchases/reconciliation";
 
 const app = new Hono<Api>();
 const prefix="/api/v1";
@@ -46,6 +49,7 @@ app.use(prefix+"/admin/*",async(c,next)=>{
   if(!["GET","HEAD"].includes(c.req.method) && !canWrite(actor.role)) return c.json({error:"FORBIDDEN"},403);
   if(c.req.path.startsWith(prefix+"/admin/publications") && !canOperate(actor.role)) return c.json({error:"FORBIDDEN"},403);
   if(c.req.path.startsWith(prefix+"/admin/messages") && !canOperate(actor.role)) return c.json({error:"FORBIDDEN"},403);
+  if(c.req.path.startsWith(prefix+"/admin/purchases") && !canOperate(actor.role) && !["GET","HEAD"].includes(c.req.method)) return c.json({error:"FORBIDDEN"},403);
   c.set("actor",actor);
   await next();
 });
@@ -62,12 +66,14 @@ app.get(prefix+"/build/media/:id",async(c)=>{
   return object ? c.body(object.body,200,{"Content-Type":row.mime,"Cache-Control":"private, no-store"}) : c.json({error:"NOT_FOUND"},404);
 });
 app.route(prefix+"/public",publicRoutes);
+app.route(prefix+"/purchases",purchaseRoutes);
 app.route(prefix+"/admin",adminRoutes);
 app.route(prefix+"/admin/products",productRoutes);
 app.route(prefix+"/admin/legal",legalRoutes);
 app.route(prefix+"/admin/media",mediaRoutes);
 app.route(prefix+"/admin/stores",storeRoutes);
 app.route(prefix+"/admin/publications",publicationRoutes);
+app.route(prefix+"/admin/purchases",purchaseAdminRoutes);
 app.notFound((c)=>c.json({error:"NOT_FOUND"},404));
 app.onError((error,c)=>{
   if(error instanceof ZodError) return c.json({error:"VALIDATION",issues:error.issues.map(({path,message})=>({path,message}))},422);
@@ -84,7 +90,7 @@ export default {
       if(env.SCHEDULED_STORE_SYNC==="true")await scheduleStoreSync(env);
       return;
     }
-    await Promise.all([reconcile(env),env.DB.batch([
+    await Promise.all([reconcile(env),new PurchaseReconciliationService(env).tick(),env.DB.batch([
       env.DB.prepare("DELETE FROM rate_limits WHERE expires_at<?").bind(Math.floor(Date.now()/1000)),
       env.DB.prepare("DELETE FROM event_dedup WHERE recorded_at<datetime('now','-2 days')"),
       env.DB.prepare("DELETE FROM page_views WHERE day<date('now','-365 days')"),
