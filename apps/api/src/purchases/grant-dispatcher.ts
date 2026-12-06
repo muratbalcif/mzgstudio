@@ -49,6 +49,15 @@ export class PurchaseGrantDispatcher {
     return { processed: (results ?? []).length, succeeded, failed };
   }
 
+  /** Queue a server-to-server revoke against the app backend after refund confirmation. */
+  async enqueueRevoke(transactionId: string, reason: string): Promise<void> {
+    await this.repo.enqueueOutbox(transactionId, "RECONCILE", {
+      action: "REVOKE",
+      reason,
+      idempotencyKey: `revoke:${transactionId}`,
+    });
+  }
+
   async retryTransaction(transactionId: string): Promise<boolean> {
     const tx = await this.repo.byId(transactionId);
     if (!tx) return false;
@@ -76,6 +85,8 @@ export class PurchaseGrantDispatcher {
         await this.deliverGrant(row.transaction_id, payload);
       } else if (row.kind === "ACKNOWLEDGE" || row.kind === "CONSUME") {
         await this.storeFollowUp(row.transaction_id, row.kind);
+      } else if (row.kind === "RECONCILE" && payload.action === "REVOKE") {
+        await this.deliverRevoke(row.transaction_id, String(payload.reason ?? "REFUND"), String(payload.idempotencyKey ?? `revoke:${row.transaction_id}`));
       } else {
         await this.markOutbox(row.id, "SUCCEEDED");
         return true;
@@ -178,6 +189,41 @@ export class PurchaseGrantDispatcher {
       payload: { productId: tx.product_id },
     });
     await this.enqueueStoreFollowUp(tx);
+  }
+
+  private async deliverRevoke(transactionId: string, reason: string, idempotencyKey: string) {
+    const tx = await this.repo.byId(transactionId);
+    if (!tx) throw new Error("transaction_missing");
+    const application = await this.registry.applicationById(tx.application_id);
+    if (!application?.grant_base_url) throw new Error("grant_base_url_missing");
+    if (!this.env.PURCHASE_GRANT_SECRET) throw new Error("grant_secret_missing");
+    const body = {
+      transactionId,
+      applicationId: tx.application_id,
+      playerId: tx.player_id,
+      productId: tx.product_id,
+      platform: tx.platform,
+      idempotencyKey,
+      reason,
+    };
+    const signature = await signGrant(JSON.stringify(body), this.env.PURCHASE_GRANT_SECRET);
+    const response = await this.fetchImpl(new URL("/internal/v1/purchases/revoke", application.grant_base_url).toString(), {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-MZG-Grant-Signature": signature,
+        "Idempotency-Key": idempotencyKey,
+      },
+      body: JSON.stringify(body),
+    });
+    if (!response.ok) throw new Error(`revoke_http_${response.status}`);
+    await this.repo.recordEvent({
+      applicationId: tx.application_id,
+      transactionId,
+      eventType: "REVOKE_OK",
+      dedupeKey: `revoke-ok:${transactionId}`,
+      payload: { reason },
+    });
   }
 
   private async enqueueStoreFollowUp(tx: TransactionRow) {

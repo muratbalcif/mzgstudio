@@ -4,6 +4,7 @@ import { PurchaseGrantDispatcher } from "./grant-dispatcher";
 import { ProductRegistry } from "./product-registry";
 import { GooglePlayVerificationProvider } from "./providers/google-play";
 import { PurchaseRepository } from "./repository";
+import { authenticateRtdn } from "./rtdn-auth";
 import { PurchaseVerificationService } from "./verification-service";
 
 /**
@@ -32,10 +33,11 @@ export class PurchaseReconciliationService {
 
   /**
    * Google Play Real-time Developer Notifications (Pub/Sub push).
-   * Expects Authorization: Bearer ${GOOGLE_RTDN_AUDIENCE} or shared secret header.
+   * Auth: OIDC JWT (GOOGLE_RTDN_OIDC_AUDIENCE) or legacy shared bearer secret.
+   * Notification payloads are treated as signals only; purchase state is re-checked via Play API when credentials exist.
    */
   async handleGoogleWebhook(rawBody: string, authorization?: string): Promise<{ accepted: boolean; reason?: string }> {
-    if (!this.authenticateWebhook(authorization)) {
+    if (!await authenticateRtdn(authorization, this.env, this.fetchImpl)) {
       return { accepted: false, reason: "UNAUTHORIZED" };
     }
 
@@ -85,7 +87,26 @@ export class PurchaseReconciliationService {
       // notificationType 1 = purchased, 2 = canceled
       const type = notification.oneTimeProductNotification?.notificationType;
       if (notification.voidedPurchaseNotification || type === 2) {
+        // Prefer live Play API confirmation when credentials are present.
+        if (this.env.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON && this.env.PURCHASE_TOKEN_SECRET && tx.purchase_token_encrypted) {
+          const product = await this.registry.product(tx.application_id, tx.product_id, tx.platform);
+          const application = await this.registry.applicationById(tx.application_id);
+          if (product && application?.android_package_name) {
+            const google = new GooglePlayVerificationProvider(this.env, this.fetchImpl);
+            const token = await decryptToken(tx.purchase_token_encrypted, this.env.PURCHASE_TOKEN_SECRET);
+            const verified = await google.verify({
+              packageName: application.android_package_name,
+              productId: product.product_id,
+              productType: product.product_type,
+              purchaseToken: token,
+            });
+            if (verified.ok && verified.purchaseState === 0) {
+              return { accepted: true, reason: "STILL_ACTIVE" };
+            }
+          }
+        }
         await this.verification.markRefunded(tx.id, "RTDN_VOIDED");
+        await this.grants.enqueueRevoke(tx.id, "RTDN_VOIDED");
         return { accepted: true };
       }
       if (type === 1 && tx.verification_status === "PENDING") {
@@ -94,13 +115,6 @@ export class PurchaseReconciliationService {
       return { accepted: true };
     }
     return { accepted: true, reason: "NO_MATCH" };
-  }
-
-  private authenticateWebhook(authorization?: string): boolean {
-    const expected = this.env.GOOGLE_RTDN_PUSH_SECRET;
-    if (!expected) return false;
-    if (!authorization?.startsWith("Bearer ")) return false;
-    return authorization.slice("Bearer ".length) === expected;
   }
 
   private async promotePendingPurchases(): Promise<number> {
@@ -143,9 +157,11 @@ export class PurchaseReconciliationService {
       });
       if (!verified.ok && (verified.code === "PURCHASE_CANCELED" || verified.code === "PURCHASE_NOT_FOUND")) {
         await this.verification.markRefunded(tx.id, verified.code);
+        await this.grants.enqueueRevoke(tx.id, verified.code);
         refunded += 1;
       } else if (verified.ok && verified.purchaseState === 1) {
         await this.verification.markRefunded(tx.id, "PURCHASE_STATE_CANCELED");
+        await this.grants.enqueueRevoke(tx.id, "PURCHASE_STATE_CANCELED");
         refunded += 1;
       }
       await this.env.DB.prepare("UPDATE purchase_transactions SET updated_at=? WHERE id=?").bind(now(), tx.id).run();

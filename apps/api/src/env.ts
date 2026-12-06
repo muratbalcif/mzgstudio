@@ -24,8 +24,15 @@ export interface Env {
   PURCHASE_GRANT_SECRET?: string;
   /** Google Play service account JSON (Wrangler secret, never committed). */
   GOOGLE_PLAY_SERVICE_ACCOUNT_JSON?: string;
-  /** Shared bearer secret for Google RTDN push endpoint. */
+  /** Shared bearer secret for Google RTDN push endpoint (legacy / local). */
   GOOGLE_RTDN_PUSH_SECRET?: string;
+  /**
+   * Google Pub/Sub push OIDC audience (typically the full HTTPS webhook URL).
+   * When set, Authorization Bearer JWTs are verified against Google's JWKS.
+   */
+  GOOGLE_RTDN_OIDC_AUDIENCE?: string;
+  /** Optional allow-list of Pub/Sub service-account emails (comma-separated). */
+  GOOGLE_RTDN_OIDC_EMAILS?: string;
 }
 export const now = () => new Date().toISOString();
 export const id = () => crypto.randomUUID();
