@@ -7,6 +7,8 @@ import { Button, Confirm } from "@mzg/ui";
 import { canOperate, canWrite, categories, productStatuses, roles, type Role } from "@mzg/shared";
 import { product, type ProductInput } from "@mzg/validation";
 import type { Section } from "./main";
+import { reflexRushSlug } from "@mzg/shared/reflex-rush";
+import { reflexRushHref } from "./reflex-rush/navigation";
 import { api, path, type Items, type Row } from "./api";
 import type { Labels, Language } from "./strings";
 
@@ -128,13 +130,14 @@ export function Workspace(props:Props){
   if(category){
     const editId=text(edit?.id);
     return <div className="panel">
+      {category === "apps" && <div className="toolbar"><Button asChild><a href={reflexRushHref()}>Reflex Rush <ArrowUpRight size={15}/></a></Button></div>}
       <div className="toolbar"><input aria-label={t.search} placeholder={t.search} value={q} onChange={e=>{setQ(e.target.value);setPage(1);}}/><select aria-label={t.status} value={filter} onChange={e=>{setFilter(e.target.value);setPage(1);}}><option value="">{t.status}</option>{productStatuses.map(v=><option key={v}>{v}</option>)}</select><select aria-label="Sort" value={sort} onChange={e=>setSort(e.target.value)}><option value="">#</option><option value="name">A–Z</option><option value="updated">{t.recent}</option></select>{write&&<Button className="primary" onClick={()=>setEdit({})}>+ {t.new}</Button>}</div>
       {operate&&checked.length>0&&<div className="toolbar"><span>{checked.length}</span>{confirm(t.archive,()=>{action("products/bulk/update","POST",checked.map(id=>({id,status:"ARCHIVED"})));setChecked([]);})}{confirm(t.publish,()=>{action("products/bulk/update","POST",checked.map(id=>({id,status:"PUBLISHED"})));setChecked([]);})}</div>}
       {edit&&<><ProductForm key={editId} value={edit} category={category} t={t} dirty={dirty} readOnly={!write} onSave={(payload)=>action(editId?`products/${editId}`:"products",editId?"PUT":"POST",payload)}/><Button onClick={()=>{setEdit(null);dirty(false);}}>{t.close}</Button></>}
       <Table items={items} cols={[["name",t[category]],["slug","Slug"],["status",t.status],["display_order","#"]]} empty={t.empty} draggable={operate?{drag:setDrag,drop:(target)=>{
         const from=items.find(v=>v.id===drag), to=items.find(v=>v.id===target);
         if(from&&to&&from!==to)action("products/bulk/update","POST",[{id:drag,displayOrder:Number(to.display_order)},{id:target,displayOrder:Number(from.display_order)}]);
-      }}:undefined} action={(item)=><>{operate&&<input type="checkbox" aria-label={text(item.name)} checked={checked.includes(text(item.id))} onChange={(event)=>setChecked(event.target.checked?[...checked,text(item.id)]:checked.filter(id=>id!==item.id))}/>}<Button onClick={()=>setEdit(item)}>{write?t.edit:t.preview}</Button>{write&&confirm(t.duplicate,()=>action(`products/${item.id}/duplicate`))}{operate&&confirm(item.status==="ARCHIVED"?t.draft:t.archive,()=>item.status==="ARCHIVED"?action("products/bulk/update","POST",[{id:item.id,status:"DRAFT"}]):action(`products/${item.id}`,"DELETE"))}</>}/>
+      }}:undefined} action={(item)=><>{item.slug === reflexRushSlug && category !== "apps" && <Button asChild><a href={reflexRushHref()}>Reflex Rush <ArrowUpRight size={15}/></a></Button>}{operate&&<input type="checkbox" aria-label={text(item.name)} checked={checked.includes(text(item.id))} onChange={(event)=>setChecked(event.target.checked?[...checked,text(item.id)]:checked.filter(id=>id!==item.id))}/>}<Button onClick={()=>setEdit(item)}>{write?t.edit:t.preview}</Button>{write&&confirm(t.duplicate,()=>action(`products/${item.id}/duplicate`))}{operate&&confirm(item.status==="ARCHIVED"?t.draft:t.archive,()=>item.status==="ARCHIVED"?action("products/bulk/update","POST",[{id:item.id,status:"DRAFT"}]):action(`products/${item.id}`,"DELETE"))}</>}/>
       <div className="toolbar"><Button disabled={page<2} onClick={()=>setPage(page-1)}>{t.previous}</Button><span>{page}</span><Button disabled={page*30>=Number(data.total)} onClick={()=>setPage(page+1)}>{t.next}</Button></div>
     </div>;
   }

@@ -1,4 +1,6 @@
-export interface Env {
+import type { GatewayEnv } from "./reflex-rush/gateway";
+
+export interface Env extends GatewayEnv {
   DB: D1Database;
   MEDIA: R2Bucket;
   PUBLIC_CACHE: KVNamespace;

@@ -67,6 +67,42 @@ describe("admin and public APIs",()=>{
    sqlite.prepare("UPDATE admin_users SET role='VIEWER'").run();
    expect((await request("admin/products",{method:"POST",payload:sample,origin:admin})).status).toBe(403);
  });
+ it("requires Access, an active account, an application grant and a same-origin mutation",async()=>{
+   const base = site + "/api/v1/admin/applications/reflex-rush";
+   const authenticated = {"Cf-Access-Jwt-Assertion": token, Origin: admin};
+   const mutation = {...authenticated, "X-MZG-Request": "1", "Content-Type": "application/json", "Idempotency-Key": "studio-test-01"};
+   const send = (path, headers = authenticated, method = "GET") =>
+     app.fetch(new Request(base + path, {method, headers, body: method === "POST" ? '{ "body": "case note" }' : undefined}), env);
+   const notes = "/players/" + actorId + "/notes";
+   expect((await send("/health", {Origin: admin})).status).toBe(401);
+   expect((await send("/health", {...authenticated, "Cf-Access-Jwt-Assertion": await sign(issuer,"wrong")})).status).toBe(401);
+   expect((await send("/health")).status).toBe(403);
+   Object.assign(env, {
+     REFLEX_RUSH_ADMIN_KEY_ID: "studio-test", REFLEX_RUSH_ADMIN_SECRET: "0".repeat(40),
+     REFLEX_RUSH_ADMIN_ORIGIN: "https://reflex.example",
+     REFLEX_RUSH_ADMIN_ROLE_BINDINGS: JSON.stringify({[actorId]: "PLAYER_SUPPORT"}),
+   });
+   sqlite.prepare("UPDATE admin_users SET active=0").run();
+   expect((await send("/health")).status).toBe(401);
+   sqlite.prepare("UPDATE admin_users SET active=1, role='VIEWER'").run();
+   expect((await send(notes, {...mutation, Origin:"https://other.example"}, "POST")).status).toBe(403);
+   expect((await send(notes, authenticated, "POST")).status).toBe(403);
+   expect((await send("/audit")).status).toBe(403);
+   const preflight = await send(notes, {Origin:admin}, "OPTIONS");
+   expect(preflight.headers.get("Access-Control-Allow-Headers")).toContain("Idempotency-Key");
+   globalThis.fetch.mockImplementation(async (url, init) => {
+     expect(url.href).toBe("https://reflex.example/api/v1/admin" + notes);
+     expect(init.headers.get("x-admin-actor")).toBe(actorId);
+     expect(init.headers.get("x-admin-role")).toBe("PLAYER_SUPPORT");
+     expect(Buffer.from(init.body).toString()).toBe('{ "body": "case note" }');
+     return Response.json({id:"note"});
+   });
+   const write = await send(notes, mutation, "POST");
+   expect(write.status).toBe(200);
+   expect(write.headers.get("Access-Control-Allow-Origin")).toBe(admin);
+   expect(await write.json()).toEqual({id:"note"});
+   expect((await request("admin/products",{method:"POST",payload:sample,origin:admin})).status).toBe(403);
+ });
  it("creates, edits, duplicates and archives a product with audit and translation rows",async()=>{
    let response=await request("admin/products",{method:"POST",payload:sample,origin:admin});
    expect(response.status).toBe(201);

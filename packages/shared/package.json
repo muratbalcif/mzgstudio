@@ -1,1 +1,1 @@
-{"name":"@mzg/shared","private":true,"type":"module","exports":"./src/index.ts","scripts":{"typecheck":"tsc --noEmit","lint":"eslint src"}}
+{"name":"@mzg/shared","private":true,"type":"module","exports":{".":"./src/index.ts","./reflex-rush":"./src/reflex-rush.ts"},"scripts":{"typecheck":"tsc --noEmit","lint":"eslint src"}}
