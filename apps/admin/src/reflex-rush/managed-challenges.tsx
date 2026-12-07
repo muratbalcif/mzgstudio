@@ -5,7 +5,7 @@ import { Button } from "@mzg/ui";
 import { call, record, records, text, type Data } from "./client";
 import { percent } from "./competition-ops";
 import { Metrics, QueryState, canRead, useResource, type ManagementProps } from "./management";
-import { DataTable, Display, Fields, MutationForm, ReadOperation, errorText, fieldValues, operation, type Localize } from "./operation";
+import { DataTable, Display, Fields, MutationForm, ReadOperation, errorText, fieldValues, istanbulInput, istanbulUtc, operation, type Localize } from "./operation";
 
 const root = "/challenges/managed";
 const route = root + "/{id}";
@@ -20,18 +20,6 @@ const rulesFields:Record<string,Field> = {
   season_id:{pattern:"^[a-fA-F0-9]{8}(-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}$"}, sc:number(0,1000),
 };
 const zone = "Europe/Istanbul";
-const localFormatter = new Intl.DateTimeFormat("sv-SE",{timeZone:zone,dateStyle:"short",timeStyle:"medium"});
-export function istanbulInput(value:unknown) {
-  const date = typeof value === "number" ? new Date(value) : new Date(text(value));
-  return Number.isFinite(date.valueOf()) ? localFormatter.format(date).replace(" ","T") : "";
-}
-export function istanbulUtc(input:string) {
-  const local = input.length === 16 ? input+":00" : input;
-  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(local)) throw new Error("invalid");
-  const date = new Date(local+"+03:00");
-  if (istanbulInput(date.toISOString()) !== local) throw new Error("invalid");
-  return date.toISOString();
-}
 const displayTime = (value:unknown)=>istanbulInput(value).replace("T"," ");
 
 export function Challenges(props:ManagementProps) {

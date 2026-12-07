@@ -4,6 +4,10 @@ import { operations, playerSections, schemas, type Operation } from "@mzg/shared
 import { record, records, text } from "./client";
 import { DataTable, Display, MutationForm, ReadOperation, operation, type Localize } from "./operation";
 
+const playerColumns = ["username", "display_name", "public_code", "account", "created_at", "last_active_at",
+  "level", "total_xp", "sc_balance", "rating_points", "league", "status"];
+const tabLabels: Record<string, string> = { details: "overview", cosmetics: "inventory", friends: "friendsTab", duels: "duels" };
+
 export function Players({ t, allowed, permissions }: { t: Localize; allowed: (op: Operation) => boolean; permissions: string[] }) {
   const [selected, setSelected] = useState("");
   const [tab, setTab] = useState("details");
@@ -15,14 +19,15 @@ export function Players({ t, allowed, permissions }: { t: Localize; allowed: (op
   if (!allowed(operation("/players"))) return <p>{t("noAccess")}</p>;
   const table = <ReadOperation key={directory} op={operation(directory)} t={t}>{data =>
     <DataTable items={records(record(data).items)} t={t}
-      columns={directory === "/players" ? ["username", "display_name", "public_code", "league", "status", "id"] : undefined}
-      onOpen={row => open(text(row.id))}/>}
+      columns={directory === "/players" ? playerColumns : undefined}
+      onOpen={directory === "/bots/list" ? undefined : row => open(text(row.id))}/>}
   </ReadOperation>;
   if (!selected) return <>
     <div className="toolbar rr-tabs">
-      {["/players", "/players/deletion-requests"].filter(path => allowed(operation(path))).map(path =>
+      {["/players", "/players/deletion-requests", "/bots/list"].filter(path => allowed(operation(path))).map(path =>
         <Button key={path} aria-pressed={directory === path} onClick={() => setDirectory(path)}>{t(path.split("/").at(-1)!)}</Button>)}
     </div>
+    {directory === "/bots/list" && <p className="rr-note">{t("botsSynthetic")}</p>}
     {table}
   </>;
   const sections = playerSections.filter(section =>
@@ -32,10 +37,15 @@ export function Players({ t, allowed, permissions }: { t: Localize; allowed: (op
     <div className="toolbar rr-tabs"><Button onClick={() => setSelected("")}>{t("back")}</Button>
       <span className="rr-id">{selected}</span></div>
     <nav className="toolbar rr-tabs" aria-label={t("details")}>
-      {["details", ...sections, "ops"].map(section =>
-        <Button key={section} aria-pressed={section === tab} onClick={() => setTab(section)}>{t(section)}</Button>)}
+      {["details", ...sections.flatMap(section => section === "social" ? ["friends", "duels"] : [section]), "ops"].map(section =>
+        <Button key={section} aria-pressed={section === tab} onClick={() => setTab(section)}>{t(tabLabels[section] ?? section)}</Button>)}
     </nav>
     {tab === "details" ? <ReadOperation key={selected} op={operation("/players/{id}")} params={{id: selected}} t={t}/> :
+      tab === "friends" || tab === "duels" ? <ReadOperation key={selected + tab} op={operation("/players/{id}/{section}")}
+        params={{id: selected, section: "social"}} t={t}>{data => {
+          const { duels, ...friends } = record(data);
+          return <Display value={tab === "duels" ? duels : friends} t={t}/>;
+        }}</ReadOperation> :
       sections.some(section => section === tab) ? <ReadOperation key={selected + tab} op={operation("/players/{id}/{section}")}
         params={{id: selected, section: tab}} t={t}/> :
       <ReadOperation key={selected} op={operation("/players/{id}")} params={{id: selected}} t={t}>{result =>

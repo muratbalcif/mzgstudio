@@ -11,6 +11,31 @@ export function errorText(error: Error, t: Localize) {
   const label = t(code);
   return (label === code.replaceAll("_", " ") ? t("error") : label) + " · " + error.message;
 }
+// shortcut: Europe/Istanbul has been fixed UTC+3 since 2016; switch to a tz library if Turkey restores DST.
+const istanbulFormatter = new Intl.DateTimeFormat("sv-SE", {timeZone: "Europe/Istanbul", dateStyle: "short", timeStyle: "medium"});
+const ISO_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
+const dateTimeField = (name: string) => name.endsWith("_at");
+/** UTC instant -> "YYYY-MM-DDTHH:mm:ss" Istanbul wall time, for datetime-local inputs. */
+export function istanbulInput(value: unknown) {
+  const date = typeof value === "number" ? new Date(value) : new Date(text(value));
+  return Number.isFinite(date.valueOf()) ? istanbulFormatter.format(date).replace(" ", "T") : "";
+}
+/** Istanbul wall time from a datetime-local input -> UTC ISO instant for the API. */
+export function istanbulUtc(input: string) {
+  const local = input.length === 16 ? input + ":00" : input;
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(local)) throw new Error("invalid");
+  const date = new Date(local + "+03:00");
+  if (istanbulInput(date.toISOString()) !== local) throw new Error("invalid");
+  return date.toISOString();
+}
+export function istanbulText(value: string) {
+  return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Istanbul" })
+    .format(new Date(value)) + " TRT";
+}
+export function countdown(target: string, now = Date.now()) {
+  const minutes = Math.max(0, Math.floor((Date.parse(target) - now) / 60_000));
+  return `${Math.floor(minutes / 1440)}d ${Math.floor(minutes / 60) % 24}h ${minutes % 60}m`;
+}
 export const operation = (path: string, method: Operation["method"] = "GET") =>
   operations.find(item => item.path === path && item.method === method)!;
 
@@ -27,16 +52,19 @@ export function Fields({ fields, defaults = {}, t }: { fields: Record<string, Fi
         </select> : structured || ["reason", "note", "body", "body_en", "body_tr"].includes(name) ?
         <textarea name={name} required={required} minLength={field.minLength} maxLength={field.maxLength}
           rows={structured ? 5 : 3} defaultValue={structured && value !== undefined ? JSON.stringify(value, null, 2) : text(value)} /> :
+        dateTimeField(name) ? <input name={name} type="datetime-local" step="1" required={required} defaultValue={istanbulInput(value)}
+          aria-describedby="rr-tz-note"/> :
         <input name={name} required={required} minLength={field.minLength} maxLength={field.maxLength} defaultValue={text(value)}
           type={integer ? "number" : "text"} min={field.minimum} max={field.maximum} step={field.type === "number" ? "any" : undefined}
           placeholder={name.endsWith("_at") || field.pattern?.includes("\\d{4}") ? "YYYY-MM-DD / ISO 8601" : undefined} />}
     </label>;
-  })}</>;
+  })}{Object.keys(fields).some(dateTimeField) && <small id="rr-tz-note" className="rr-note">{t("istanbulTime")}</small>}</>;
 }
 
 export function fieldValues(form: FormData, fields: Record<string, Field>) {
   return Object.fromEntries(Object.entries(fields).flatMap(([name, field]) => {
-    const value = String(form.get(name) ?? "").trim();
+    const raw = String(form.get(name) ?? "").trim();
+    const value = raw && dateTimeField(name) && !ISO_INSTANT.test(raw) ? istanbulUtc(raw) : raw;
     if (!value) {
       if (field.required) throw new Error(name);
       return [];
@@ -62,6 +90,7 @@ export function Display({ value, t }: { value: unknown; t: Localize }): ReactNod
     }
     return <ul>{value.map((item, index) => <li key={index}><Display value={item} t={t}/></li>)}</ul>;
   }
+  if (typeof value === "string" && ISO_INSTANT.test(value)) return <time dateTime={value} title={value}>{istanbulText(value)}</time>;
   if (typeof value !== "object") return <span>{typeof value === "boolean" ? t(String(value)) : text(value)}</span>;
   const obj = record(value);
   if (["measured", "estimated", "unavailable"].includes(text(obj.status)) && Object.hasOwn(obj, "value")) {

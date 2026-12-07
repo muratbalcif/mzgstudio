@@ -99,3 +99,7 @@
 }
 
 .rr-heat { text-align: center; font-variant-numeric: tabular-nums; min-width: 3.5rem; }
+.rr-steps { list-style: none; padding: 0; gap: .4rem; }
+.rr-steps li { padding: .2rem .55rem; border-radius: 999px; border: 1px solid #2a3a63; opacity: .7; }
+.rr-steps li[aria-current="step"] { border-color: #22d3ee; color: #22d3ee; opacity: 1; }
+.rr-form:has(fieldset[data-step="2"][hidden]) > fieldset > button[type="submit"] { display: none; }
