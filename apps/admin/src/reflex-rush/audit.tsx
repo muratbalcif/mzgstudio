@@ -65,7 +65,7 @@ export function AuditLogs(props: ManagementProps) {
             items={rows.slice(page * size, (page + 1) * size).map(row => ({ id: row.id, time: when(row.createdAt),
               admin: <span>{text(row.actorId)} <small className="rr-note">{t(text(row.actorRole))}</small></span>,
               auditAction: actionLabel(row.action, t),
-              target: row.targetType ? `${t("target_" + text(row.targetType)) === "target " + text(row.targetType).replaceAll("_", " ") ? text(row.targetType) : t("target_" + text(row.targetType))} · ${text(row.targetId).slice(0, 8)}` : "—",
+              target: row.targetType ? `${t(text(row.targetType))} · ${text(row.targetId).slice(0, 8)}` : "—",
               outcome: <Status value={text(row.outcome) || "SUCCESS"} t={t}/> }))}/>
           <Pager page={page} size={size} total={rows.length} more={pages.hasNextPage} onPage={goTo} onSize={value => { setSize(value); setPage(0); }} t={t}/>
         </> : <div className="rr-empty"><FileText size={40} aria-hidden="true"/>
