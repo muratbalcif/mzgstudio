@@ -43,10 +43,11 @@ test("player directory filters and sorts server-side and shows progression colum
   const writes: { path: string; body: unknown }[] = [];
   await mock(page, ["dashboard.read","players.read","bots.read"], reads, writes);
   await page.goto("/#apps/reflex-rush/players");
-  await expect(page.getByRole("cell", {name:"neon",exact:true})).toBeVisible();
+  await expect(page.getByRole("cell", {name:/^neon/})).toBeVisible();
   for (const column of ["Level","XP","SC","RP","Last activity","Account type"]) {
     await expect(page.getByRole("columnheader", {name:column,exact:true})).toBeVisible();
   }
+  await page.getByText("Filters",{exact:true}).click();
   await page.locator("select[name=account]").selectOption("guest");
   await page.locator("select[name=sort]").selectOption("created_asc");
   await page.getByRole("button", {name:"Search",exact:true}).click();

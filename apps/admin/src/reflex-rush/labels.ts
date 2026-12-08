@@ -10,6 +10,7 @@ export const sections = {
 export type Section = keyof typeof sections;
 
 export const labels: Record<string, [string, string]> = {
+  range: ["Date range", "Tarih aralığı"], filters: ["Filters", "Filtreler"],
   health: ["Backend health", "Sunucu sağlığı"], dashboard: ["Metrics", "Metrikler"],
   measured: ["Measured", "Ölçülen"], estimated: ["Estimated", "Tahmini"], unavailable: ["Unavailable", "Kullanılamıyor"],
   loading: ["Loading…", "Yükleniyor…"], error: ["Request failed", "İstek başarısız"],
