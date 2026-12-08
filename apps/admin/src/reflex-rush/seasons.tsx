@@ -1,12 +1,13 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@mzg/ui";
 import { schemas, type Field, type Operation } from "@mzg/shared/reflex-rush";
-import { record, records, text, type Data } from "./client";
-import { DataTable, Display, Fields, MutationForm, ReadOperation, countdown, fieldValues, operation, type Localize } from "./operation";
+import { call, record, records, text, type Data } from "./client";
+import { Display, Fields, MutationForm, ReadOperation, countdown, errorText, fieldValues, operation, type Localize } from "./operation";
 
 const leagues = ["bronze", "silver", "gold", "platinum", "diamond", "master", "legend"];
 
-function Draft({ t, season, onSaved }: { t: Localize; season?: Data; onSaved: (data: unknown) => void }) {
+function Draft({ t, season, open, onSaved }: { t: Localize; season?: Data; open?: boolean; onSaved: (data: unknown) => void }) {
   const [custom, setCustom] = useState(record(season?.rules).custom === true);
   const [step, setStep] = useState(0);
   const { code, season_number, title_key, description_key, starts_at, ends_at } = schemas.SeasonDraftDto;
@@ -47,7 +48,7 @@ function Draft({ t, season, onSaved }: { t: Localize; season?: Data; onSaved: (d
   };
   return <MutationForm op={season ? operation("/seasons/{id}", "PATCH") : operation("/seasons", "POST")} t={t}
     params={season ? {id: text(season.id)} : {}} title={t(season ? "editSeason" : "createSeason")}
-    override={{}} onSuccess={onSaved} extraFields={{parse, render: <>
+    override={{}} open={open} onSuccess={onSaved} extraFields={{parse, render: <>
       <ol className="toolbar rr-tabs rr-steps">{steps.map((key, index) =>
         <li key={key} aria-current={index === step ? "step" : undefined}>{t(key)}</li>)}</ol>
       <fieldset data-step={0} hidden={step !== 0} className="form-grid">
@@ -78,14 +79,49 @@ function Draft({ t, season, onSaved }: { t: Localize; season?: Data; onSaved: (d
     </>}}/>;
 }
 
-function ActiveStats({ id, t, allowed }: { id: string; t: Localize; allowed: (op: Operation) => boolean }) {
-  return <div className="rr-commands">
-    <ReadOperation op={operation("/seasons/{id}")} params={{id}} t={t}>{data =>
-      <p><strong>{t("participants")}:</strong> {text(record(data).participants)}</p>}</ReadOperation>
-    {allowed(operation("/seasons/{id}/reward-preview")) && <ReadOperation op={operation("/seasons/{id}/reward-preview")} params={{id}} t={t}>{data =>
-      <><h4>{t("leagueDistribution")}</h4><DataTable items={records(record(data).tiers)} t={t}
-        columns={["league", "eligible_players", "ineligible_players", "sc_each", "sc_total"]}/></>}</ReadOperation>}
-  </div>;
+const number = (value: unknown) => typeof value === "number" ? value.toLocaleString() : text(value) || "—";
+const sum = (rows: Data[], key: string) => rows.every(row => typeof row[key] === "number")
+  ? rows.reduce((total, row) => total + Number(row[key]), 0) : undefined;
+
+function Skeleton() { return <div className="rr-skeleton" aria-hidden="true"/>; }
+function Failure({ error, retry, t }: { error: Error; retry: () => void; t: Localize }) {
+  return <p role="alert">{errorText(error, t)} <Button onClick={retry}>{t("retry")}</Button></p>;
+}
+
+function ActiveSeason({ season, t, allowed, onOpen }: { season: Data; t: Localize; allowed: (op: Operation) => boolean; onOpen: () => void }) {
+  const id = text(season.id);
+  const detail = useQuery({queryKey: ["rr", "/seasons/" + id], queryFn: () => call("/seasons/" + id)});
+  const canPreview = allowed(operation("/seasons/{id}/reward-preview"));
+  const preview = useQuery({queryKey: ["rr", `/seasons/${id}/reward-preview`], queryFn: () => call(`/seasons/${id}/reward-preview`), enabled: canPreview});
+  const start = Date.parse(text(season.starts_at)), end = Date.parse(text(season.ends_at));
+  const progress = Math.min(100, Math.max(0, Math.round((Date.now() - start) / (end - start) * 100)));
+  const tiers = records(record(preview.data).tiers);
+  const kpis: [string, unknown][] = [["participants", record(detail.data).participants],
+    ["eligible_players", sum(tiers, "eligible_players")], ["ineligible_players", sum(tiers, "ineligible_players")],
+    ["projectedSc", sum(tiers, "sc_total")]];
+  return <>
+    <section className="rr-card rr-season-hero" aria-labelledby="rr-current">
+      <div><h3 id="rr-current">{t("current")}</h3>
+        <p className="rr-season-title"><strong>{text(season.code)}</strong> <span className="rr-badge rr-status-active">{t("ACTIVE")}</span></p>
+        <p><Display value={season.starts_at} t={t}/> → <Display value={season.ends_at} t={t}/></p>
+        <progress max={100} value={progress} aria-label={t("seasonProgress")}>{progress}%</progress>
+      </div>
+      <div className="rr-season-ends"><span>{t("endsIn")}</span><strong>{countdown(text(season.ends_at))}</strong>
+        <Button onClick={onOpen}>{t("manageSeason")}</Button></div>
+    </section>
+    <div className="rr-summary">{kpis.map(([key, value]) => (detail.isPending || (canPreview && preview.isPending)) ? <Skeleton key={key}/> :
+      value !== undefined && value !== null && <div key={key}><span>{t(key)}</span><strong>{number(value)}</strong></div>)}</div>
+    {detail.error && <Failure error={detail.error} retry={() => void detail.refetch()} t={t}/>}
+    {canPreview && <section className="rr-card"><h3>{t("leagueDistribution")}</h3>
+      {preview.error ? <Failure error={preview.error} retry={() => void preview.refetch()} t={t}/> : preview.isPending ? <Skeleton/> :
+        !tiers.length ? <p className="empty">{t("noResults")}</p> :
+        <div className="table-scroll"><table><thead><tr>{["league", "eligible_players", "ineligible_players", "sc_each", "sc_total"].map(key =>
+          <th key={key} scope="col">{t(key)}</th>)}</tr></thead><tbody>{tiers.map(tier => <tr key={text(tier.league)}>
+          <td><span className={"rr-league rr-league-" + text(tier.league)} aria-hidden="true"/>{t(text(tier.league))}</td>
+          {["eligible_players", "ineligible_players", "sc_each", "sc_total"].map(key => <td key={key}>{number(tier[key])}</td>)}
+        </tr>)}</tbody></table></div>}
+    </section>}
+  </>;
 }
 
 export function Seasons({ t, allowed, exceptional }: {
@@ -94,30 +130,40 @@ export function Seasons({ t, allowed, exceptional }: {
   const [selected, setSelected] = useState("");
   const [tab, setTab] = useState("details");
   const choose = (id: string) => { setSelected(id); setTab("details"); };
+  const list = useQuery({queryKey: ["rr", "/seasons"], queryFn: () => call("/seasons"), enabled: !selected && allowed(operation("/seasons"))});
+  const [creating, setCreating] = useState(false);
   if (!allowed(operation("/seasons"))) return <p>{t("noAccess")}</p>;
-  const summary = (data: unknown) => {
-    const rows = records(record(data).items);
+  if (!selected) {
+    const rows = records(record(list.data).items).sort((a, b) => Number(b.season_number) - Number(a.season_number));
     const current = rows.find(row => row.status === "ACTIVE");
     const next = rows.filter(row => row.status === "SCHEDULED").sort((a, b) => text(a.starts_at).localeCompare(text(b.starts_at)))[0];
-    return <>
-      <div className="rr-current"><h3>{t("current")}</h3>{current ? <>
-        <div className="toolbar"><strong>{text(current.code)}</strong><Display value={current.starts_at} t={t}/>
-          <span>→</span><Display value={current.ends_at} t={t}/>
-          <span className="status">{t("endsIn")} {countdown(text(current.ends_at))}</span>
-          <Button onClick={() => choose(text(current.id))}>{t("open")}</Button></div>
-        <ActiveStats id={text(current.id)} t={t} allowed={allowed}/>
-      </> : <p>{t("noCurrent")}</p>}
-      {next && <p className="toolbar"><strong>{text(next.code)}</strong><span className="status">{t("SCHEDULED")}</span>
-        <span>{t("startsIn")} {countdown(text(next.starts_at))}</span></p>}</div>
-      <h3>{t("seasonHistory")}</h3>
-      <DataTable items={rows} columns={["season_number", "code", "status", "starts_at", "ends_at"]} t={t}
-        onOpen={row => choose(text(row.id))}/>
-    </>;
-  };
-  if (!selected) return <>
-    {allowed(operation("/seasons", "POST")) && <Draft t={t} onSaved={data => choose(text(record(data).id))}/>}
-    <ReadOperation op={operation("/seasons")} t={t}>{summary}</ReadOperation>
-  </>;
+    return <div className="rr-seasons">
+      {allowed(operation("/seasons", "POST")) && <div className="rr-page-actions">
+        <Button className="primary" onClick={() => setCreating(true)}>+ {t("createSeason")}</Button></div>}
+      {creating && <div className="rr-drawer" role="dialog" aria-modal="false" aria-label={t("createSeason")}
+        onKeyDown={event => event.key === "Escape" && setCreating(false)}>
+        <div className="toolbar"><strong>{t("createSeason")}</strong><Button onClick={() => setCreating(false)}>{t("cancel")}</Button></div>
+        <Draft open t={t} onSaved={data => { setCreating(false); choose(text(record(data).id)); }}/>
+      </div>}
+      {list.error ? <Failure error={list.error} retry={() => void list.refetch()} t={t}/> : list.isPending ? <><Skeleton/><Skeleton/></> : <>
+        {current ? <ActiveSeason season={current} t={t} allowed={allowed} onOpen={() => choose(text(current.id))}/> :
+          <section className="rr-card"><h3>{t("current")}</h3><p className="empty">{t("noCurrent")}</p></section>}
+        {next && <p className="rr-card toolbar"><strong>{text(next.code)}</strong><span className="rr-badge">{t("SCHEDULED")}</span>
+          <span>{t("startsIn")} {countdown(text(next.starts_at))}</span></p>}
+        <section className="rr-card"><h3>{t("seasonHistory")}</h3>
+          {!rows.length ? <p className="empty">{t("noResults")}</p> : <div className="table-scroll"><table><thead><tr>
+            {["season_number", "code", "status", "starts_at", "ends_at"].map(key => <th key={key} scope="col">{t(key)}</th>)}
+            <th scope="col">{t("details")}</th></tr></thead>
+            <tbody>{rows.map(row => <tr key={text(row.id)}>
+              <td>{text(row.season_number)}</td><td>{text(row.code)}</td>
+              <td><span className={"rr-badge rr-status-" + text(row.status).toLowerCase()}>{t(text(row.status))}</span></td>
+              <td><Display value={row.starts_at} t={t}/></td><td><Display value={row.ends_at} t={t}/></td>
+              <td><Button onClick={() => choose(text(row.id))}>{t("open")}</Button></td>
+            </tr>)}</tbody></table></div>}
+        </section>
+      </>}
+    </div>;
+  }
   const panels = ["reward-preview", "reward-failures", "leaderboard"].filter(key => allowed(operation("/seasons/{id}/" + key)));
   return <>
     <div className="toolbar rr-tabs"><Button onClick={() => choose("")}>{t("back")}</Button></div>

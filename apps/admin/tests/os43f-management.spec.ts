@@ -80,7 +80,7 @@ test("challenge wizard sends UTC and only the supported fields",async({page})=>{
     return {challenge:{id,kind:"DAILY",status:"DRAFT"}};
   });
   await page.goto("/#apps/reflex-rush/challenges");
-  await page.getByRole("button",{name:"Create challenge",exact:true}).click();
+  await page.getByRole("button",{name:"+ Create challenge"}).click();
   await page.getByLabel("Choose a template").selectOption("REACTION_TRIAL");
   const draft = page.locator(".rr-command").filter({hasText:"Enter rules and review draft"});
   await draft.locator("summary").click();

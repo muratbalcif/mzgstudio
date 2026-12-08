@@ -40,45 +40,54 @@ export function Challenges(props:ManagementProps) {
   const items = (pages.data?.pages.flatMap(page=>records(record(page).items)) ?? []).filter(row=>row.kind===kind);
   const filtered = items.filter(row=>!status || row.status===status);
   const select = (row:Data)=>setSelected(text(row.id));
+  const [tab,setTab] = useState("list");
   if (!readable) return <p>{t("noAccess")}</p>;
-  return <>
+  const creatable = allowed(operation(root,"POST")) && Object.keys(catalog).length>0;
+  const counts = ["ACTIVE","SCHEDULED","COMPLETED"].map(value=>[value,items.filter(row=>row.status===value).length] as const);
+  return <div className="rr-overview">
+    <div className="rr-page-actions rr-page-actions-inline">
+      {creatable && <Button className="primary" onClick={()=>{setWizard(true);setTemplate("");}}>+ {t("newChallenge")}</Button>}</div>
     <p className="rr-note">{t("managedCompatibility")} · {zone}</p>
-    <div className="toolbar" aria-label={t("kind")}>{kinds.map(value=>
-      <Button key={value} aria-pressed={kind===value} onClick={()=>{setKind(value);setSelected("");}}>{t(value)}</Button>)}</div>
-    {pages.isPending && <p role="status">{t("loading")}</p>}
-    {pages.error && <p role="alert">{errorText(pages.error,t)} <Button onClick={()=>void pages.refetch()}>{t("retry")}</Button></p>}
-    {pages.data && <>
-      <h3>{t(kind)}</h3>
-      <label>{t("status")}<select value={status} onChange={event=>setStatus(event.target.value)}>
-        <option value="">{t("allStatuses")}</option>{statuses.map(value=><option key={value} value={value}>{t(value)}</option>)}
+    <nav className="toolbar rr-tabs" aria-label={t("kind")}>{kinds.map(value=>
+      <Button key={value} aria-pressed={tab==="list" && kind===value} onClick={()=>{setTab("list");setKind(value);setSelected("");}}>{t(value)}</Button>)}
+      <Button aria-pressed={tab==="templates"} onClick={()=>setTab("templates")}>{t("challengeTemplates")}</Button></nav>
+    {wizard && <div className="rr-drawer" role="dialog" aria-modal="false" aria-label={t("newChallenge")}
+      onKeyDown={event=>event.key==="Escape" && setWizard(false)}>
+      <div className="toolbar"><strong>{t("newChallenge")}</strong><Button onClick={()=>setWizard(false)}>{t("cancel")}</Button></div>
+      <label>{t("chooseTemplate")}<select value={template} onChange={event=>setTemplate(event.target.value)}>
+        <option value="">—</option>{Object.keys(catalog).map(value=><option key={value} value={value}>{t(value)}</option>)}
       </select></label>
-      <DataTable items={filtered.map(row=>({...row,startsAt:displayTime(row.startsAt),endsAt:displayTime(row.endsAt)}))}
-        columns={["title","status","startsAt","endsAt","version"]} onOpen={select} t={t}/>
-      <ChallengeCalendar rows={filtered} t={t} onOpen={select}/>
-      {pages.hasNextPage && <Button disabled={pages.isFetchingNextPage} onClick={()=>void pages.fetchNextPage()}>{t("loadMoreChallenges")}</Button>}
-    </>}
-    {kind==="DAILY" && canRead(props,"/challenges/daily") && <details><summary>{t("legacyDaily")}</summary>
-      <ReadOperation op={operation("/challenges/daily")} t={t}>{payload=><DataTable items={records(record(payload).items)}
-        columns={["utcDate","completions","attempts"]} t={t}/>}</ReadOperation>
-    </details>}
-    <section className="rr-subpanel"><h3>{t("challengeTemplates")}</h3>
+      {template && <ChallengeForm key={kind+template} catalog={catalog} initial={{kind,rules:{template}}}
+        t={t} onSaved={row=>{setWizard(false);setStatus("");setTab("list");setKind(text(row.kind));select(row);}}/>}
+    </div>}
+    {tab==="templates" ? <section className="rr-card"><h3>{t("challengeTemplates")}</h3>
       <QueryState query={templates} t={t}/>
       {templates.data!==undefined && <DataTable t={t} columns={["template","rounds","duration_ms","min_correct","games"]}
         items={Object.entries(catalog).map(([name,value])=>({template:name,...record(value)}))}/>}
-      {allowed(operation(root,"POST")) && Object.keys(catalog).length>0 && <>
-        <Button onClick={()=>{setWizard(!wizard);setTemplate("");}}>{t(wizard?"cancel":"newChallenge")}</Button>
-        {wizard && <section>
-          <label>{t("chooseTemplate")}<select value={template} onChange={event=>setTemplate(event.target.value)}>
-            <option value="">—</option>{Object.keys(catalog).map(value=><option key={value} value={value}>{t(value)}</option>)}
-          </select></label>
-          {template && <ChallengeForm key={kind+template} catalog={catalog} initial={{kind,rules:{template}}}
-            t={t} onSaved={row=>{setWizard(false);setStatus("");setKind(text(row.kind));select(row);}}/>}
-        </section>}
+    </section> : <>
+      {pages.isPending && <div className="rr-skeleton" aria-hidden="true"/>}
+      {pages.error && <p role="alert">{errorText(pages.error,t)} <Button onClick={()=>void pages.refetch()}>{t("retry")}</Button></p>}
+      {pages.data && <>
+        <div className="rr-summary">{counts.map(([value,count])=><div key={value}><span>{t(value)}</span>
+          <strong>{count}{pages.hasNextPage ? "+" : ""}</strong></div>)}</div>
+        <section className="rr-card"><div className="toolbar rr-card-head"><h3>{t(kind)}</h3>
+          <select aria-label={t("status")} value={status} onChange={event=>setStatus(event.target.value)}>
+            <option value="">{t("allStatuses")}</option>{statuses.map(value=><option key={value} value={value}>{t(value)}</option>)}
+          </select></div>
+          <DataTable items={filtered.map(row=>({...row,startsAt:displayTime(row.startsAt),endsAt:displayTime(row.endsAt)}))}
+            columns={["title","status","startsAt","endsAt","version"]} onOpen={select} t={t}/>
+          {pages.hasNextPage && <Button disabled={pages.isFetchingNextPage} onClick={()=>void pages.fetchNextPage()}>{t("loadMoreChallenges")}</Button>}
+        </section>
+        <details className="rr-card" open><summary>{t("challengeCalendar")}</summary><ChallengeCalendar rows={filtered} t={t} onOpen={select}/></details>
       </>}
-    </section>
-    {selected && <ChallengeDetail key={selected} id={selected} catalog={catalog} props={props}
-      onOpen={row=>{setStatus("");setKind(text(row.kind));select(row);}}/>}
-  </>;
+      {kind==="DAILY" && canRead(props,"/challenges/daily") && <details className="rr-card"><summary>{t("legacyDaily")}</summary>
+        <ReadOperation op={operation("/challenges/daily")} t={t}>{payload=><DataTable items={records(record(payload).items)}
+          columns={["utcDate","completions","attempts"]} t={t}/>}</ReadOperation>
+      </details>}
+      {selected && <ChallengeDetail key={selected} id={selected} catalog={catalog} props={props}
+        onOpen={row=>{setStatus("");setKind(text(row.kind));select(row);}}/>}
+    </>}
+  </div>;
 }
 
 function ChallengeCalendar({rows,t,onOpen}:{rows:Data[];t:Localize;onOpen:(row:Data)=>void}) {
