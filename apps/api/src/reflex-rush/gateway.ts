@@ -7,7 +7,7 @@ export type GatewayEnv = {
   REFLEX_RUSH_ADMIN_ROLE_BINDINGS?: string;
 };
 
-const domains = ["minigames", "ads", "flags", "bots", "ai"];
+const domains = ["minigames", "ads", "flags", "bots", "ai", "economy"];
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 const cosmeticId = /^[a-z0-9_.-]{1,64}$/;
 const idempotency = /^[A-Za-z0-9_-]{8,96}$/;
@@ -52,7 +52,8 @@ export function mayCall(operation: Operation, role: string, path: string) {
   const domain = path.split("/")[2];
   return role === "SUPER_ADMIN" ||
     (role === "GAME_ADMIN" && ["minigames", "ads", "bots", "ai"].includes(domain)) ||
-    (role === "MARKETING_MANAGER" && domain === "ads");
+    (role === "MARKETING_MANAGER" && domain === "ads") ||
+    (role === "ECONOMY_MANAGER" && domain === "economy");
 }
 
 export async function sign(secret: string, method: string, target: string, body: ArrayBuffer,

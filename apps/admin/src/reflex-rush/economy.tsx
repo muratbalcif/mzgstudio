@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { ArrowLeftRight, BarChart3, CalendarCheck, Coins, Filter, Flame, Gift, Lock, PlayCircle, Settings, ShieldCheck, Swords, Tag, Trophy } from "lucide-react";
+import { ArrowLeftRight, BarChart3, CalendarCheck, Coins, Filter, Flame, Gift, History, Lock, PlayCircle, Settings, ShieldCheck, Swords, Tag, Trophy } from "lucide-react";
+import { schemas, type Field } from "@mzg/shared/reflex-rush";
 import { Button } from "@mzg/ui";
 import { call, record, records, text, type Data } from "./client";
 import { Drawer, Kpi, KpiRow, LoadError, Pager, Skeleton, Status, Tabs } from "./kit";
 import { QueryState, canRead, useResource, type ManagementProps } from "./management";
-import { DataTable, Display, MutationForm, istanbulInput, operation, type Localize } from "./operation";
+import { DataTable, Display, Fields, MutationForm, fieldValues, istanbulInput, operation, type Localize } from "./operation";
 
 const sc = (value: unknown) => typeof value === "number" ? `${value.toLocaleString()} SC` : "—";
 const when = (value: unknown) => value ? istanbulInput(value).replace("T", " ") : "—";
@@ -49,11 +50,11 @@ function RewardRules({ data, t }: { data: Data; t: Localize }) {
     </KpiRow>
     <div className="rr-split">
       <div className="rr-stack">
-        <Block icon={Flame} title="dailyStreakRewards" t={t}>
+        <Block icon={Flame} title="dailyStreakRewards" remote t={t}>
           <table className="rr-compact"><thead><tr><th scope="col">{t("streakDays")}</th><th scope="col">{t("reward")}</th></tr></thead>
             <tbody>{streak.map(row => <tr key={text(row.streak)}><td><Flame size={14} aria-hidden="true"/> {t("daysCount").replace("{n}", text(row.streak))}</td><td>{sc(row.sc)}</td></tr>)}</tbody></table>
         </Block>
-        <Block icon={Swords} title="duelRewards" t={t}>
+        <Block icon={Swords} title="duelRewards" remote t={t}>
           <Rows rows={[[t("completion"), sc(duel.completionSc)], [t("victoryBonus"), sc(duel.victoryBonusSc)], [t("drawBonus"), sc(duel.drawBonusSc)],
             [t("dailyRewardedDuels"), text(duel.dailyRewardedDuels) || "—"]]}/>
         </Block>
@@ -208,21 +209,107 @@ function Analytics({ t }: { t: Localize }) {
   </>;
 }
 
-function Configuration({ data, t }: { data: Data; t: Localize }) {
+const reward = (maximum = 10_000): Field => ({type:"integer", minimum:0, maximum, required:true});
+
+/** Economy policy draft: the server re-validates every bound; env grant limits stay the ceiling. */
+function EconomyDraft({ data, t, onSaved }: { data: Data; t: Localize; onSaved: (row: unknown) => void }) {
+  const daily = record(data.daily_challenge), duel = record(data.duel_rewards), limits = record(data.admin_limits), env = record(data.env_limits);
+  const streaks = records(daily.streak_milestones);
+  const fields: Record<string, Field> = {
+    daily_completion_sc: reward(),
+    ...Object.fromEntries(streaks.map(row => ["streak_" + text(row.streak), reward()])),
+    duel_completion_sc: reward(), duel_victory_bonus_sc: reward(), duel_draw_bonus_sc: reward(), duel_daily_rewarded: reward(50),
+    admin_large_grant_sc: {type:"integer", minimum:1, maximum:Number(env.large_grant_sc) || 10_000_000, required:true},
+    admin_max_grant_sc: {type:"integer", minimum:1, maximum:Number(env.max_grant_sc) || 10_000_000, required:true},
+  };
+  const defaults = {
+    daily_completion_sc: daily.completion_sc, ...Object.fromEntries(streaks.map(row => ["streak_" + text(row.streak), row.sc])),
+    duel_completion_sc: duel.completionSc, duel_victory_bonus_sc: duel.victoryBonusSc, duel_draw_bonus_sc: duel.drawBonusSc,
+    duel_daily_rewarded: duel.dailyRewardedDuels, admin_large_grant_sc: limits.large_grant_sc, admin_max_grant_sc: limits.max_grant_sc,
+  };
+  return <MutationForm op={operation("/config/{domain}/drafts", "POST")} params={{domain:"economy"}} t={t} title={t("createEconomyDraft")} open
+    onSuccess={onSaved} override={{note:{maxLength:500}}} extraFields={{
+      render:<div className="form-grid"><Fields fields={fields} defaults={defaults} t={t}/></div>,
+      parse: form => {
+        const values = fieldValues(form, fields) as Record<string, number>;
+        const streak_milestones = Object.fromEntries(streaks.map(row => [text(row.streak), values["streak_" + text(row.streak)]]));
+        const payload = Object.fromEntries(Object.entries(values).filter(([key]) => !key.startsWith("streak_")));
+        return {payload:{...payload, streak_milestones}};
+      },
+    }}/>;
+}
+
+function EconomyVersion({ row, current, writable, t }: { row: Data; current: unknown; writable: boolean; t: Localize }) {
+  const version = text(row.version);
+  const preview = useResource(`/config/economy/${version}/preview`, true, current);
+  const diff = record(preview.data);
+  const valid = diff.valid === true;
+  const draft = row.status === "DRAFT";
+  const stale = draft && Number(row.version) <= Number(current);
+  return <section className="rr-subpanel">
+    <h3>{t("version")} {version} · {t(text(row.status))}</h3>
+    <QueryState query={preview} t={t}/>
+    {preview.data !== undefined && <>
+      <span className="status">{t(valid ? "validationPassed" : "CONFIG_INVALID")}</span>
+      {!!records(diff.changes).length && <DataTable items={records(diff.changes)} columns={["key", "before", "after"]} t={t}/>}
+      {Array.isArray(diff.errors) && diff.errors.map((error, index) => <p role="alert" key={index}>{text(error)}</p>)}
+    </>}
+    <details><summary>{t("policyPayload")}</summary><Display value={row.payload} t={t}/></details>
+    {stale && <p className="rr-note">{t("CONFIG_STALE_DRAFT")}</p>}
+    {writable && draft && !stale && valid && !preview.isFetching && !preview.isError &&
+      <MutationForm key={text(current)} op={operation("/config/{domain}/{version}/publish", "POST")} title={t("publishEconomyPolicy")}
+        params={{domain:"economy", version}} t={t}/>}
+    {writable && draft && <MutationForm op={operation("/config/{domain}/{version}/discard", "POST")}
+      params={{domain:"economy", version}} title={t("discardDraft")} t={t}/>}
+    {writable && row.status === "SUPERSEDED" && valid && !preview.isError &&
+      <MutationForm op={operation("/config/{domain}/rollback", "POST")} params={{domain:"economy"}} title={t("restoreEconomyVersion")}
+        override={{reason:schemas.ConfigRollbackDto.reason}} extraFields={{render:null, parse:() => ({to_version:Number(version)})}} t={t}/>}
+  </section>;
+}
+
+function Configuration({ data, props }: { data: Data; props: ManagementProps }) {
+  const { t, allowed, permissions } = props;
   const limits = record(data.admin_limits);
+  const env = record(data.env_limits);
   const live = record(record(data.rewarded_ads).live_policy);
-  return <div className="rr-split">
-    <Block icon={Settings} title="adPolicyLive" remote t={t} note={t("adPolicyLiveNote")}>
-      <Rows rows={[[t("publishedVersion"), live.version === undefined ? "—" : "v" + text(live.version)], [t("publishedAt"), when(live.published_at)]]}/>
-      <a href="#apps/reflex-rush/ads">{t("openAdvertisements")}</a>
-      <details><summary>{t("technical")}</summary><Display value={live.payload} t={t}/></details>
-    </Block>
-    <Block icon={ShieldCheck} title="administrativeLimits" t={t} note={t("adminLimitsNote")}>
-      <Rows rows={[[t("largeGrantThreshold"), sc(limits.large_grant_sc)], [t("maximumGrant"), sc(limits.max_grant_sc)]]}/>
-    </Block>
-    <Block icon={Tag} title="cosmeticPricing" remote t={t} note={t("cosmeticPricingNote")}><span/></Block>
-    <Block icon={Lock} title="rewardAmountsTitle" t={t} note={t("rewardAmountsNote")}><span/></Block>
-  </div>;
+  const economyLive = record(data.live_policy);
+  const historyAllowed = canRead(props, "/config/{domain}");
+  const writable = allowed(operation("/config/{domain}/drafts", "POST")) && permissions.includes("liveconfig.economy.write");
+  const history = useResource("/config/economy", historyAllowed);
+  const versions = records(record(history.data).items);
+  const [editing, setEditing] = useState(false);
+  const [selected, setSelected] = useState("");
+  const active = versions.find(row => text(row.version) === selected);
+  const current = record(history.data).current_version;
+  return <>
+    <div className="rr-split">
+      <Block icon={Coins} title="economyPolicy" remote t={t} note={t("economyPolicyNote")}>
+        <Rows rows={[[t("publishedVersion"), economyLive.version ? "v" + text(economyLive.version) : t("codeDefaults")], [t("publishedAt"), when(economyLive.published_at)]]}/>
+        {writable && <div className="toolbar"><Button className="primary" onClick={() => setEditing(true)}><Settings size={16} aria-hidden="true"/> {t("editEconomyPolicy")}</Button></div>}
+      </Block>
+      <Block icon={ShieldCheck} title="administrativeLimits" remote t={t} note={t("adminLimitsNote")}>
+        <Rows rows={[[t("largeGrantThreshold"), sc(limits.large_grant_sc)], [t("maximumGrant"), sc(limits.max_grant_sc)],
+          [t("envCeiling"), `${sc(env.large_grant_sc)} · ${sc(env.max_grant_sc)}`]]}/>
+      </Block>
+      <Block icon={Settings} title="adPolicyLive" remote t={t} note={t("adPolicyLiveNote")}>
+        <Rows rows={[[t("publishedVersion"), live.version === undefined ? "—" : "v" + text(live.version)], [t("publishedAt"), when(live.published_at)]]}/>
+        <a href="#apps/reflex-rush/ads">{t("openAdvertisements")}</a>
+        <details><summary>{t("technical")}</summary><Display value={live.payload} t={t}/></details>
+      </Block>
+      <Block icon={Tag} title="cosmeticPricing" remote t={t} note={t("cosmeticPricingNote")}><span/></Block>
+      <Block icon={Lock} title="seasonRewards" t={t} note={t("rewardAmountsNote")}><span/></Block>
+    </div>
+    {historyAllowed && <section className="rr-card"><h3><History size={16} aria-hidden="true"/> {t("versionHistory")}</h3>
+      <QueryState query={history} t={t}/>
+      {history.data !== undefined && (versions.length
+        ? <DataTable items={versions} columns={["version", "status", "note"]} onOpen={row => setSelected(text(record(row).version))} t={t}/>
+        : <p className="empty">{t("noEconomyVersions")}</p>)}
+    </section>}
+    {editing && <Drawer title={t("editEconomyPolicy")} onClose={() => setEditing(false)} t={t}>
+      <EconomyDraft data={data} t={t} onSaved={row => { setEditing(false); setSelected(text(record(row).version)); }}/></Drawer>}
+    {active && <Drawer title={t("version") + " " + text(active.version)} onClose={() => setSelected("")} t={t}>
+      <EconomyVersion row={active} current={current} writable={writable} t={t}/></Drawer>}
+  </>;
 }
 
 export function Economy(props: ManagementProps) {
@@ -240,6 +327,6 @@ export function Economy(props: ManagementProps) {
     {tab === "cosmeticCatalog" && <Catalog props={props}/>}
     {tab === "transactions" && <Transactions t={t}/>}
     {tab === "economyAnalytics" && <Analytics t={t}/>}
-    {tab === "configuration" && config.data !== undefined && <Configuration data={record(config.data)} t={t}/>}
+    {tab === "configuration" && config.data !== undefined && <Configuration data={record(config.data)} props={props}/>}
   </div>;
 }

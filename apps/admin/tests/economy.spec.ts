@@ -13,6 +13,8 @@ const economy = {
   rewarded_ads:{rules:{shop_bonus:{amount:25,perDay:5},daily_bonus:{amount:50,perDay:1}},currency_rewards_per_day:5,
     live_policy:{version:3,published_at:"2026-12-01T09:00:00Z",payload:{banner_enabled:true}}},
   admin_limits:{large_grant_sc:5000,max_grant_sc:100000},
+  env_limits:{large_grant_sc:5000,max_grant_sc:100000},
+  live_policy:{version:0,payload:{},published_at:null},
 };
 const cosmetic = {id:"frame_neon",category:"frame",rarity:"EPIC",titleKey:"COSMETIC_FRAME_NEON",descriptionKey:"x",unlockPolicy:"PURCHASE",
   priceSc:400,requiredPlayerLevel:1,availabilityPolicy:"ALWAYS",catalogVersion:7,enabled:true,sortOrder:2};
@@ -30,6 +32,9 @@ async function studio(page:Page, permissions:string[], calls:Call[]) {
     const json = path === prefix+"/me/permissions" ? {role:"ECONOMY_MANAGER",permissions} :
       path.endsWith("/me") ? {id:"owner",email:"owner@example.test",role:"OWNER"} :
       local==="/economy" ? economy :
+      local==="/config/economy" ? {current_version:0,items:[{version:1,status:"DRAFT",note:"",payload:{daily_completion_sc:80}}]} :
+      local==="/config/economy/drafts" ? {version:1,status:"DRAFT"} :
+      local==="/config/economy/1/preview" ? {valid:true,errors:[],changes:[{key:"daily_completion_sc",before:null,after:80}]} :
       local==="/economy/cosmetics" ? {items:[cosmetic,{...cosmetic,id:"skin_ice",category:"skin",rarity:"COMMON",titleKey:"COSMETIC_SKIN_ICE",enabled:false}],bundles:[]} :
       local==="/economy/cosmetics/frame_neon" ? {...cosmetic,priceSc:450,catalogVersion:8} :
       local==="/economy/transactions" ? {items:[
@@ -100,4 +105,24 @@ test("viewers without catalog writes cannot edit cosmetics",async({page})=>{
   await page.locator("tbody tr").first().getByRole("button",{name:"Open"}).click();
   await expect(page.getByRole("dialog")).toContainText("can view the catalog but not edit it");
   expect(calls.every(call=>call.method==="GET")).toBe(true);
+});
+
+test("economy managers draft and publish reward amounts through the economy policy",async({page})=>{
+  const calls:Call[] = [];
+  await studio(page,["economy.read","liveconfig.read","liveconfig.economy.write"],calls);
+  await page.goto("/#apps/reflex-rush/economy");
+  await expect(page.locator(".rr-block").filter({hasText:"Duel rewards"})).toContainText("Remotely editable");
+  await page.locator(".rr-tabs").getByRole("button",{name:"Configuration"}).click();
+  await page.getByRole("button",{name:"Edit economy policy"}).click();
+  const drawer = page.getByRole("dialog");
+  await drawer.getByRole("spinbutton",{name:"Daily challenge reward (SC)"}).fill("80");
+  await drawer.getByRole("spinbutton",{name:"7-day streak (SC)"}).fill("200");
+  await drawer.getByRole("button",{name:"Review change",exact:true}).click();
+  await drawer.getByRole("button",{name:"Confirm change",exact:true}).click();
+  await page.getByRole("alertdialog").getByRole("button",{name:"Confirm change",exact:true}).click();
+  await expect.poll(()=>calls.find(call=>call.path==="/config/economy/drafts")).toBeTruthy();
+  const draft = calls.find(call=>call.path==="/config/economy/drafts")!;
+  expect(draft.body).toMatchObject({payload:{daily_completion_sc:80,streak_milestones:{"3":50,"7":200},admin_max_grant_sc:100000}});
+  await expect(page.getByRole("dialog")).toContainText("Validation passed");
+  expect(calls.some(call=>call.path.endsWith("/publish"))).toBe(false);
 });
