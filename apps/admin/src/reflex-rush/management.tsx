@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import { Button } from "@mzg/ui";
 import type { Operation } from "@mzg/shared/reflex-rush";
 import { call, text, type Data } from "./client";
-import { errorText, operation, type Localize } from "./operation";
+import { LoadError, Skeleton } from "./kit";
+import { operation, type Localize } from "./operation";
 
 export type ManagementProps = { t: Localize; allowed: (op: Operation) => boolean; permissions: string[] };
 
@@ -10,9 +10,9 @@ export function useResource(path: string, enabled = true, scope?: unknown) {
   return useQuery({queryKey: ["rr", path, scope], queryFn: () => call(path), enabled});
 }
 
-export function QueryState({ query, t }: { query: ReturnType<typeof useResource>; t: Localize }) {
-  if (query.isPending) return <p role="status">{t("loading")}</p>;
-  if (query.error) return <p role="alert">{errorText(query.error, t)} <Button onClick={() => void query.refetch()}>{t("retry")}</Button></p>;
+export function QueryState({ query, t, title }: { query: ReturnType<typeof useResource>; t: Localize; title?: string }) {
+  if (query.isPending) return <div role="status" aria-label={t("loading")}><Skeleton/></div>;
+  if (query.error) return <LoadError error={query.error} title={title ?? "loadFailed"} onRetry={() => void query.refetch()} t={t}/>;
   return null;
 }
 
