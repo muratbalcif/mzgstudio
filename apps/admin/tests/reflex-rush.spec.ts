@@ -69,7 +69,7 @@ test("searches players and preserves idempotency on a confirmed SC retry", async
   await page.goto("/#apps/reflex-rush/players");
   await page.getByPlaceholder("Username, player ID or friend code").fill(player.public_code);
   await page.getByRole("button", {name:"Search",exact:true}).click();
-  await expect(page.getByRole("cell", {name:"neon",exact:true})).toBeVisible();
+  await expect(page.getByRole("cell", {name:/^neon/})).toBeVisible();
   expect(query).toBe(player.public_code);
   await page.getByRole("button", {name:"Open",exact:true}).click();
   await page.getByRole("button", {name:"Operations",exact:true}).click();

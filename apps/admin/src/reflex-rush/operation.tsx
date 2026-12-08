@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent, type ReactNode } from "react";
+import { isValidElement, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, Confirm } from "@mzg/ui";
 import { operations, schemas, type Field, type Operation } from "@mzg/shared/reflex-rush";
@@ -114,7 +114,7 @@ export function DataTable({ items, columns, onOpen, t }: {
     {keys.map(key => <th key={key} scope="col">{t(key)}</th>)}
     {onOpen && <th scope="col">{t("details")}</th>}
   </tr></thead><tbody>{items.map((item, index) => <tr key={index}>
-    {keys.map(key => <td key={key}>{item[key] && typeof item[key] === "object"
+    {keys.map(key => <td key={key}>{isValidElement(item[key]) ? item[key] : item[key] && typeof item[key] === "object"
       ? <details><summary>{t("details")}</summary><Display value={item[key]} t={t}/></details>
       : <Display value={item[key]} t={t}/>}</td>)}
     {onOpen && <td><Button onClick={() => onOpen(item)}>{t("open")}</Button></td>}
@@ -168,7 +168,9 @@ export function ReadOperation({ op, t, params = {}, fixedQuery = {}, auto = true
           <Fields fields={pathFields} t={t}/>
           {op.path === "/players" ? <>
             <label className="rr-search">{t("search")}<input name="q" placeholder={t("searchHint")} minLength={2} maxLength={120}/></label>
-            <Fields fields={Object.fromEntries(Object.entries(filters).filter(([name]) => name !== "q"))} defaults={{limit: 25}} t={t}/>
+            <details className="rr-filters"><summary>{t("filters")}</summary><div className="form-grid">
+              <Fields fields={Object.fromEntries(Object.entries(filters).filter(([name]) => name !== "q"))} defaults={{limit: 25}} t={t}/>
+            </div></details>
           </> : <Fields fields={filters} defaults={canPage ? {limit: 25} : {}} t={t}/>}
         </div>
         <div className="toolbar"><Button type="submit" className="primary">{t(op.path === "/players" ? "search" : "load")}</Button></div>

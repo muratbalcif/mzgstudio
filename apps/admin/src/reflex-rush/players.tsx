@@ -4,8 +4,7 @@ import { operations, playerSections, schemas, type Operation } from "@mzg/shared
 import { record, records, text } from "./client";
 import { DataTable, Display, MutationForm, ReadOperation, operation, type Localize } from "./operation";
 
-const playerColumns = ["username", "display_name", "public_code", "account", "created_at", "last_active_at",
-  "level", "total_xp", "sc_balance", "rating_points", "league", "status"];
+const playerColumns = ["username", "account", "created_at", "last_active_at", "league", "status", "level", "total_xp", "sc_balance", "rating_points"];
 const tabLabels: Record<string, string> = { details: "overview", cosmetics: "inventory", friends: "friendsTab", duels: "duels" };
 
 export function Players({ t, allowed, permissions }: { t: Localize; allowed: (op: Operation) => boolean; permissions: string[] }) {
@@ -18,7 +17,11 @@ export function Players({ t, allowed, permissions }: { t: Localize; allowed: (op
   };
   if (!allowed(operation("/players"))) return <p>{t("noAccess")}</p>;
   const table = <ReadOperation key={directory} op={operation(directory)} t={t}>{data =>
-    <DataTable items={records(record(data).items)} t={t}
+    <DataTable items={records(record(data).items).map(row => directory === "/players" ? {...row,
+      username: <span className="rr-player"><span aria-hidden="true">{text(row.username || "?")[0].toUpperCase()}</span>
+        <span>{text(row.username || row.display_name) || "—"}<small>{text(row.public_code)}</small></span></span>,
+      league: row.league ? <span className="rr-badge">{text(row.league)}</span> : "—",
+      status: <span className={"rr-badge rr-status-" + text(row.status)}>{text(row.status)}</span>} : row)} t={t}
       columns={directory === "/players" ? playerColumns : undefined}
       onOpen={directory === "/bots/list" ? undefined : row => open(text(row.id))}/>}
   </ReadOperation>;
