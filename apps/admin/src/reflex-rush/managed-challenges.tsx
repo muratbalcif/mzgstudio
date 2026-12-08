@@ -4,8 +4,10 @@ import type { Field } from "@mzg/shared/reflex-rush";
 import { Button } from "@mzg/ui";
 import { call, record, records, text, type Data } from "./client";
 import { percent } from "./competition-ops";
+import { CalendarDays, CalendarRange, CheckCircle2, Flag, Layers, List, PlayCircle, Plus, Sparkles, Trophy } from "lucide-react";
+import { Drawer, Kpi, KpiRow, LoadError, Skeleton, Status, Tabs } from "./kit";
 import { Metrics, QueryState, canRead, useResource, type ManagementProps } from "./management";
-import { DataTable, Display, Fields, MutationForm, ReadOperation, errorText, fieldValues, istanbulInput, istanbulUtc, operation, type Localize } from "./operation";
+import { DataTable, Display, Fields, MutationForm, ReadOperation, fieldValues, istanbulInput, istanbulUtc, operation, type Localize } from "./operation";
 
 const root = "/challenges/managed";
 const route = root + "/{id}";
@@ -41,51 +43,56 @@ export function Challenges(props:ManagementProps) {
   const filtered = items.filter(row=>!status || row.status===status);
   const select = (row:Data)=>setSelected(text(row.id));
   const [tab,setTab] = useState("list");
+  const [view,setView] = useState("listView");
   if (!readable) return <p>{t("noAccess")}</p>;
   const creatable = allowed(operation(root,"POST")) && Object.keys(catalog).length>0;
   const counts = ["ACTIVE","SCHEDULED","COMPLETED"].map(value=>[value,items.filter(row=>row.status===value).length] as const);
+  const kindIcon = {DAILY:CalendarDays,WEEKLY:CalendarRange,SPECIAL_EVENT:Sparkles,SEASON_MISSION:Trophy} as const;
   return <div className="rr-overview">
     <div className="rr-page-actions rr-page-actions-inline">
-      {creatable && <Button className="primary" onClick={()=>{setWizard(true);setTemplate("");}}>+ {t("newChallenge")}</Button>}</div>
+      {creatable && <Button className="primary" onClick={()=>{setWizard(true);setTemplate("");}}><Plus size={16} aria-hidden="true"/> {t("newChallenge")}</Button>}</div>
     <p className="rr-note">{t("managedCompatibility")} · {zone}</p>
-    <nav className="toolbar rr-tabs" aria-label={t("kind")}>{kinds.map(value=>
-      <Button key={value} aria-pressed={tab==="list" && kind===value} onClick={()=>{setTab("list");setKind(value);setSelected("");}}>{t(value)}</Button>)}
-      <Button aria-pressed={tab==="templates"} onClick={()=>setTab("templates")}>{t("challengeTemplates")}</Button></nav>
-    {wizard && <div className="rr-drawer" role="dialog" aria-modal="false" aria-label={t("newChallenge")}
-      onKeyDown={event=>event.key==="Escape" && setWizard(false)}>
-      <div className="toolbar"><strong>{t("newChallenge")}</strong><Button onClick={()=>setWizard(false)}>{t("cancel")}</Button></div>
+    <Tabs label="kind" value={tab==="templates"?"challengeTemplates":kind} t={t}
+      tabs={[...kinds.map(value=>[value,kindIcon[value as keyof typeof kindIcon]] as [string,typeof Flag]),["challengeTemplates",Layers]]}
+      onChange={value=>{if (value==="challengeTemplates") setTab("templates"); else {setTab("list");setKind(value);setSelected("");}}}/>
+    {wizard && <Drawer title={t("newChallenge")} onClose={()=>setWizard(false)} t={t}>
       <label>{t("chooseTemplate")}<select value={template} onChange={event=>setTemplate(event.target.value)}>
         <option value="">—</option>{Object.keys(catalog).map(value=><option key={value} value={value}>{t(value)}</option>)}
       </select></label>
       {template && <ChallengeForm key={kind+template} catalog={catalog} initial={{kind,rules:{template}}}
         t={t} onSaved={row=>{setWizard(false);setStatus("");setTab("list");setKind(text(row.kind));select(row);}}/>}
-    </div>}
+    </Drawer>}
     {tab==="templates" ? <section className="rr-card"><h3>{t("challengeTemplates")}</h3>
       <QueryState query={templates} t={t}/>
       {templates.data!==undefined && <DataTable t={t} columns={["template","rounds","duration_ms","min_correct","games"]}
         items={Object.entries(catalog).map(([name,value])=>({template:name,...record(value)}))}/>}
     </section> : <>
-      {pages.isPending && <div className="rr-skeleton" aria-hidden="true"/>}
-      {pages.error && <p role="alert">{errorText(pages.error,t)} <Button onClick={()=>void pages.refetch()}>{t("retry")}</Button></p>}
+      {pages.isPending && <Skeleton rows={4}/>}
+      {pages.error && <LoadError error={pages.error} title="challengesUnavailable" onRetry={()=>void pages.refetch()} t={t}/>}
       {pages.data && <>
-        <div className="rr-summary">{counts.map(([value,count])=><div key={value}><span>{t(value)}</span>
-          <strong>{count}{pages.hasNextPage ? "+" : ""}</strong></div>)}</div>
+        <KpiRow>{counts.map(([value,count],index)=><Kpi key={value} icon={[PlayCircle,CalendarDays,CheckCircle2][index]} label={value}
+          value={count+(pages.hasNextPage ? "+" : "")} t={t}/>)}</KpiRow>
         <section className="rr-card"><div className="toolbar rr-card-head"><h3>{t(kind)}</h3>
-          <select aria-label={t("status")} value={status} onChange={event=>setStatus(event.target.value)}>
-            <option value="">{t("allStatuses")}</option>{statuses.map(value=><option key={value} value={value}>{t(value)}</option>)}
-          </select></div>
-          <DataTable items={filtered.map(row=>({...row,startsAt:displayTime(row.startsAt),endsAt:displayTime(row.endsAt)}))}
-            columns={["title","status","startsAt","endsAt","version"]} onOpen={select} t={t}/>
-          {pages.hasNextPage && <Button disabled={pages.isFetchingNextPage} onClick={()=>void pages.fetchNextPage()}>{t("loadMoreChallenges")}</Button>}
+          <div className="toolbar">
+            <select aria-label={t("status")} value={status} onChange={event=>setStatus(event.target.value)}>
+              <option value="">{t("allStatuses")}</option>{statuses.map(value=><option key={value} value={value}>{t(value)}</option>)}
+            </select>
+            <Tabs label="view" value={view} onChange={setView} t={t} tabs={[["listView",List],["calendarView",CalendarDays]]}/>
+          </div></div>
+          {view==="calendarView" ? <ChallengeCalendar rows={filtered} t={t} onOpen={select}/> : <>
+            <DataTable items={filtered.map(row=>({...row,status:<Status value={text(row.status)} t={t}/>,startsAt:displayTime(row.startsAt),endsAt:displayTime(row.endsAt)}))}
+              columns={["title","status","startsAt","endsAt","version"]} onOpen={row=>setSelected(text(row.id))} t={t}/>
+            {pages.hasNextPage && <Button disabled={pages.isFetchingNextPage} onClick={()=>void pages.fetchNextPage()}>{t("loadMoreChallenges")}</Button>}
+          </>}
         </section>
-        <details className="rr-card" open><summary>{t("challengeCalendar")}</summary><ChallengeCalendar rows={filtered} t={t} onOpen={select}/></details>
       </>}
       {kind==="DAILY" && canRead(props,"/challenges/daily") && <details className="rr-card"><summary>{t("legacyDaily")}</summary>
         <ReadOperation op={operation("/challenges/daily")} t={t}>{payload=><DataTable items={records(record(payload).items)}
           columns={["utcDate","completions","attempts"]} t={t}/>}</ReadOperation>
       </details>}
-      {selected && <ChallengeDetail key={selected} id={selected} catalog={catalog} props={props}
-        onOpen={row=>{setStatus("");setKind(text(row.kind));select(row);}}/>}
+      {selected && <Drawer title={t("challengeDetail")} onClose={()=>setSelected("")} t={t}>
+        <ChallengeDetail key={selected} id={selected} catalog={catalog} props={props}
+          onOpen={row=>{setStatus("");setKind(text(row.kind));select(row);}}/></Drawer>}
     </>}
   </div>;
 }
