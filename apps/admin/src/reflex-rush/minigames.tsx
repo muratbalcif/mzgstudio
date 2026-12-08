@@ -16,7 +16,9 @@ const gameName = (game: { id: string; name?: Data }, t: Localize) =>
   text(game.name?.[t("nameLocale")]) || game.id.replaceAll("_", " ").replace(/\b\w/g, letter => letter.toUpperCase());
 
 type Game = { id: string; name?: Data; category: string; entry: Data; enabled: boolean; min: number; max: number;
-  weight: number; modes: string[]; durations: number[]; overridden: boolean };
+  weight: number; modes: string[]; durations: number[]; overridden: boolean;
+  /** OS45 read-only metadata (absent on older backends). */
+  minDuration?: number; recommendedDuration?: number; difficulties: string[]; competitive?: boolean; catalogVersion?: string };
 const list = (value: unknown, fallback: unknown[]) => (Array.isArray(value) ? value : fallback).map(item => item as never);
 
 /** Registered games from the backend catalog, merged with the published per-game overrides. */
@@ -36,7 +38,11 @@ function catalog(history: unknown): { games: Game[]; published?: Data; legacy: b
       enabled: row.name ? row.enabled === true : entry.enabled !== false && entry.weight !== 0,
       min: Number(merged.min_difficulty ?? 1), max: Number(merged.max_difficulty ?? 10),
       weight: Number(merged.weight ?? 100), modes: list(merged.modes, []), durations: list(merged.round_durations_ms, []),
-      overridden: row.name ? row.overridden === true : Object.keys(entry).length > 0 };
+      overridden: row.name ? row.overridden === true : Object.keys(entry).length > 0,
+      minDuration: typeof row.min_duration_ms === "number" ? row.min_duration_ms : undefined,
+      recommendedDuration: typeof row.recommended_duration_ms === "number" ? row.recommended_duration_ms : undefined,
+      difficulties: list(row.supported_difficulties, []), competitive: typeof row.competitive === "boolean" ? row.competitive : undefined,
+      catalogVersion: row.catalog_version ? text(row.catalog_version) : undefined };
   });
   return { games, published, legacy: !registered.length };
 }
@@ -141,6 +147,11 @@ function Catalog({ t, history, onConfigure }: { t: Localize; history: History; o
         <div><dt>{t("modes")}</dt><dd>{open.modes.length ? open.modes.map(mode => t(mode)).join(", ") : "—"}</dd></div>
         <div><dt>{t("timing")}</dt><dd>{open.durations.length ? open.durations.map(ms => `${ms / 1000} s`).join(", ") : "—"}</dd></div>
         <div><dt>{t("source")}</dt><dd>{t(open.overridden ? "publishedOverride" : "defaultConfig")}</dd></div>
+        {open.minDuration !== undefined && <div><dt>{t("minDuration")}</dt><dd>{open.minDuration / 1000} s</dd></div>}
+        {open.recommendedDuration !== undefined && <div><dt>{t("recommendedDuration")}</dt><dd>{open.recommendedDuration / 1000} s</dd></div>}
+        {open.difficulties.length > 0 && <div><dt>{t("supportedDifficulties")}</dt><dd>{open.difficulties.map(level => t(level)).join(", ")}</dd></div>}
+        {open.competitive !== undefined && <div><dt>{t("competitiveReady")}</dt><dd>{open.competitive ? t("ACTIVE") : t("localOnly")}</dd></div>}
+        {open.catalogVersion && <div><dt>{t("catalogVersion")}</dt><dd><code>{open.catalogVersion}</code></dd></div>}
       </dl>
       <h4>{t("verifiedCompetitive")}</h4>
       {measured ? <dl className="rr-rows">
