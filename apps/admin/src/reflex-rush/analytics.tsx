@@ -1,5 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from "react";
+import { Activity, Bell, Bot, Coins, Filter, Gamepad2, LayoutDashboard, Timer, UserCheck, Users, type LucideIcon } from "lucide-react";
 import { Button } from "@mzg/ui";
+import { Drawer, Kpi, KpiRow, Tabs } from "./kit";
 import { exportAggregate, EXPORT_LIMIT } from "./analytics-export";
 import { record, records, text, type Data } from "./client";
 import { percent } from "./competition-ops";
@@ -10,9 +12,12 @@ import { reflexRushHref } from "./navigation";
 const DAY = 86400000;
 const overviewPath = "/analytics/overview";
 const gamePath = "/analytics/minigames";
-const tabs = ["executive","activity","cohorts","onboarding","gameModes","minigames","economy","commerce",
-  "socialMatchmaking","notifications","technicalHealth"] as const;
-type Tab = typeof tabs[number];
+type Tab = "executive"|"activity"|"cohorts"|"onboarding"|"gameModes"|"minigames"|"economy"|"commerce"|"socialMatchmaking"|"notifications"|"technicalHealth";
+const groups: [string, LucideIcon, Tab[]][] = [
+  ["overview", LayoutDashboard, ["executive"]], ["playersGroup", Users, ["activity","cohorts","onboarding"]],
+  ["engagement", Bell, ["notifications","socialMatchmaking"]], ["gameplay", Gamepad2, ["gameModes","minigames"]],
+  ["monetization", Coins, ["economy","commerce"]], ["technical", Activity, ["technicalHealth"]],
+];
 const horizons = [1,3,7,14,30];
 const fields = operation(overviewPath).query;
 const filterFields = Object.fromEntries(Object.entries(fields).filter(([key])=>key!=="from" && key!=="to"));
@@ -40,6 +45,7 @@ export function Analytics(props:ManagementProps) {
   const [filters,setFilters] = useState<Data>({});
   const [compare,setCompare] = useState(false);
   const [invalid,setInvalid] = useState(false);
+  const [drawer,setDrawer] = useState(false);
   const readable = canRead(props,overviewPath);
   const technical = canRead(props,"/health");
   const exportAllowed = readable && permissions.includes("analytics.read");
@@ -74,7 +80,6 @@ export function Analytics(props:ManagementProps) {
     if (!Number.isFinite(start) || !Number.isFinite(end) || end<=start || end-start>31*DAY ||
         end>Date.now() || start<Date.now()-120*DAY) return setInvalid(true);
     try {
-      setFilters(fieldValues(form,filterFields));
       setDates(next);
       setCompare(form.has("compare"));
       setInvalid(false);
@@ -82,18 +87,33 @@ export function Analytics(props:ManagementProps) {
   }
 
   if (!readable && !technical) return <p>{t("noAccess")}</p>;
+  const visible = groups.map(([key,icon,views]):[string,LucideIcon,Tab[]]=>[key,icon,views.filter(view=>view==="technicalHealth"?technical:readable)])
+    .filter(([,,views])=>views.length);
+  const group = visible.find(([,,views])=>views.includes(chosen)) ?? visible[0];
+  const filterCount = Object.keys(filters).length;
   return <>
-    <div className="toolbar" aria-label={t("analyticsViews")}>{tabs.filter(value=>value==="technicalHealth"?technical:readable)
-      .map(value=><Button key={value} aria-pressed={chosen===value} onClick={()=>setTab(value)}>{t(value)}</Button>)}</div>
-    {readable && chosen!=="technicalHealth" && <form className="rr-form" onSubmit={submit}>
-      <div className="form-grid">
-        <label>{t("utcFrom")}<input type="date" name="from" required defaultValue={dates.from}/></label>
-        <label>{t("utcToExclusive")}<input type="date" name="to" required defaultValue={dates.to}/></label>
-        <Fields fields={filterFields} t={t}/>
-      </div>
-      <label className="check"><input type="checkbox" name="compare"/>{t("comparePrevious")}</label>
-      <Button type="submit">{t("apply")}</Button>
+    <Tabs label="analyticsViews" tabs={visible.map(([key,icon])=>[key,icon])} value={group[0]}
+      onChange={key=>setTab(visible.find(([name])=>name===key)![2][0])} t={t}/>
+    {group[2].length>1 && <div className="toolbar rr-subtabs">{group[2].map(view=>
+      <Button key={view} aria-pressed={chosen===view} onClick={()=>setTab(view)}>{t(view)}</Button>)}</div>}
+    {readable && chosen!=="technicalHealth" && <form className="rr-filter-row rr-analytics-bar" onSubmit={submit}>
+      <label>{t("utcFrom")}<input type="date" name="from" required defaultValue={dates.from}/></label>
+      <label>{t("utcToExclusive")}<input type="date" name="to" required defaultValue={dates.to}/></label>
+      <label className="check"><input type="checkbox" name="compare" defaultChecked={compare}/>{t("comparePrevious")}</label>
+      <Button type="submit" className="primary">{t("apply")}</Button>
+      <Button type="button" onClick={()=>setDrawer(true)}><Filter size={16} aria-hidden="true"/> {t("filters")}{filterCount ? ` (${filterCount})` : ""}</Button>
     </form>}
+    {drawer && <Drawer title={t("filters")} onClose={()=>setDrawer(false)} t={t}>
+      <form className="form-grid" onSubmit={event=>{
+        event.preventDefault();
+        try { setFilters(fieldValues(new FormData(event.currentTarget),filterFields)); setInvalid(false); setDrawer(false); }
+        catch { setInvalid(true); }
+      }}>
+        <Fields fields={filterFields} defaults={filters} t={t}/>
+        <div className="toolbar"><Button type="submit" className="primary">{t("apply")}</Button>
+          <Button type="button" onClick={()=>{setFilters({});setDrawer(false);}}>{t("clear")}</Button></div>
+      </form>
+    </Drawer>}
     {invalid && <p role="alert">{t("analyticsRange")}</p>}
     {compare && !canCompare && <p className="rr-note">{t("comparisonUnavailable")}</p>}
     {canCompare && !["executive","activity","minigames","technicalHealth"].includes(chosen) && <p className="rr-note">{t("comparisonScope")}</p>}
@@ -112,13 +132,22 @@ export function Analytics(props:ManagementProps) {
       <QueryState query={overview} t={t}/>
       {overview.data!==undefined && <>
         {chosen==="executive" || chosen==="activity" ? <>
-          <h3>{t(chosen)}</h3>
           <p className="rr-note">{t("activityScope")}</p>
-          <Metrics t={t} rows={[
-            ...["dau","wau","mau"].map(label=>({label,value:active[label],status:text(record(client.activity).status)||"unavailable"})),
-            ...["sessions","ended","average_ms"].map(label=>({label,value:sessions[label]})),
-            ...(chosen==="executive"?["real","synthetic","active_synthetic"].map(label=>({label,value:population[label]})):[]),
-          ]}/>
+          <KpiRow>
+            {(["dau","wau","mau"] as const).map(label=><Kpi key={label} icon={UserCheck} label={label} value={active[label] as number|undefined}
+              note={typeof active[label]==="number" ? text(record(client.activity).status) || undefined : undefined} t={t}/>)}
+            {(["sessions","ended","average_ms"] as const).map(label=><Kpi key={label} icon={Timer} label={label} value={sessions[label] as number|undefined} t={t}/>)}
+          </KpiRow>
+          {chosen==="executive" && <div className="rr-split">
+            <section className="rr-card"><h3>{t("realPlayers")}</h3><KpiRow>
+              <Kpi icon={Users} label="real" value={population.real as number|undefined} t={t}/></KpiRow>
+              <p className="rr-note">{t("realPlayersNote")}</p></section>
+            <section className="rr-card"><h3>{t("botsSeparate")}</h3><KpiRow>
+              <Kpi icon={Bot} label="synthetic" value={population.synthetic as number|undefined} t={t}/>
+              <Kpi icon={Bot} label="active_synthetic" value={population.active_synthetic as number|undefined} t={t}/></KpiRow>
+              <p className="rr-note">{t("botsExcluded")}</p></section>
+          </div>}
+          {typeof active.dau!=="number" && <p className="rr-note">{t("noActivityTrend")}</p>}
           <ExportTable name="activity" t={t} enabled={exportAllowed} rows={["dau","wau","mau","sessions","ended","average_ms"]
             .map(label=>({metric:label,value:active[label]??sessions[label],status:label in active ? record(client.activity).status :
               sessions[label]==null?"unavailable":"measured"}))} columns={["metric","value","status"]}/>
@@ -128,7 +157,7 @@ export function Analytics(props:ManagementProps) {
                 ? Number(active[metric])-Number(previousActive[metric]):null}))} t={t}/>}</>}
         </> : chosen==="cohorts" ? <Cohorts data={client.retention} t={t} exportAllowed={exportAllowed}/> :
           chosen==="onboarding" ? <Onboarding data={client.onboarding} t={t} exportAllowed={exportAllowed}/> :
-          chosen==="gameModes" ? <MetricTable metric={client.game_modes} keys={["mode","type","outcome","events","players"]} name="gameModes" t={t} enabled={exportAllowed}/> :
+          chosen==="gameModes" ? <><ModeChart metric={client.game_modes} t={t}/><MetricTable metric={client.game_modes} keys={["mode","type","outcome","events","players"]} name="gameModes" t={t} enabled={exportAllowed}/></> :
           chosen==="economy" ? <MetricTable metric={server.economy} keys={["source","kind","transactions","sc"]} name="economy" t={t} enabled={exportAllowed}/> :
           chosen==="commerce" ? <>
             <MetricTable metric={server.purchases} keys={["platform","verified","revoked"]} name="purchaseVerification" t={t} enabled={exportAllowed}/>
@@ -151,6 +180,13 @@ export function Analytics(props:ManagementProps) {
       </>}
     </>}
   </>;
+}
+
+function ModeChart({metric,t}:{metric:unknown;t:Localize}) {
+  const rows = records(record(metric).value);
+  const byMode = Object.entries(rows.reduce<Record<string,number>>((all,row)=>{const key=text(row.mode)||"—";all[key]=(all[key]??0)+Number(row.events??0);return all;},{}))
+    .map(([label,count])=>({label,count}));
+  return byMode.length ? <section className="rr-card"><h3>{t("eventsByMode")}</h3><CountChart rows={byMode} label="eventsByMode" t={t}/></section> : null;
 }
 
 function ExportTable({name,rows,columns,t,enabled}:{name:string;rows:Data[];columns:string[];t:Localize;enabled:boolean}) {
@@ -226,6 +262,8 @@ function MiniGameAnalytics({data,t,exportAllowed}:{data:Data;t:Localize;exportAl
       <label>{t("sortBy")}<select value={sort} onChange={e=>setSort(e.target.value)}>
         {tableCols.map(key=><option key={key} value={key}>{t(key)}</option>)}</select></label>
     </div>
+    <section className="rr-card"><h4>{t("topGamesByPlays")}</h4>
+      <CountChart rows={[...records(data.items)].sort((a,b)=>Number(b.plays??0)-Number(a.plays??0)).slice(0,10).map(row=>({label:text(row.game),count:Number(row.plays??0)}))} label="topGamesByPlays" t={t}/></section>
     <ExportTable enabled={exportAllowed} name="minigames" rows={rows} columns={tableCols} t={t}/>
     <DataTable items={rows.map(formatRow)} columns={tableCols} t={t} onOpen={row=>setSelected(text(row.game))}/>
     {detail}

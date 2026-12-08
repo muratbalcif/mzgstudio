@@ -47,6 +47,7 @@ test("analytics shows cohort maturity, bounded CSV and current and prior values"
   await page.getByRole("button",{name:"Apply filters",exact:true}).click();
   await expect(page.getByRole("heading",{name:"Previous period comparison"})).toBeVisible();
   await expect.poll(()=>new Set(requests.filter(path=>path.startsWith("/analytics/overview?"))).size).toBeGreaterThanOrEqual(2);
+  await page.locator(".rr-tabs").getByRole("button",{name:"Players",exact:true}).click();
   await page.getByRole("button",{name:"Retention cohorts",exact:true}).click();
   await expect(page.getByRole("cell",{name:"50.0%"})).toBeVisible();
   await expect(page.getByRole("cell",{name:"—",exact:true}).first()).toBeVisible();
@@ -116,6 +117,7 @@ test("economy CSV escapes formulas, drops unexpected fields and caps rows",async
   await studio(page,"ANALYTICS_VIEWER",["analytics.read"],()=>({server_verified:{economy:{status:"measured",value:rows}}}));
   await page.goto("/#apps/reflex-rush/analytics");
   await page.getByRole("link",{name:"Analytics",exact:true}).waitFor();
+  await page.locator(".rr-tabs").getByRole("button",{name:"Monetization",exact:true}).click();
   await page.getByRole("button",{name:"Economy",exact:true}).click();
   const pending = page.waitForEvent("download");
   await page.getByRole("button",{name:"Export aggregate CSV"}).click();

@@ -263,3 +263,20 @@ svg.rr-league-icon { background: none; width: 1rem; height: 1rem; vertical-align
 .rr-filter-row .rr-search { display: flex; align-items: center; gap: 6px; flex: 1; grid-column: auto; }
 .rr-filter-row .rr-search input { flex: 1; min-width: 0; }
 .rr-link { display: inline-flex; align-items: center; gap: 4px; }
+
+/* Analytics dashboard */
+.rr-subtabs { gap: .35rem; }
+.rr-subtabs button { padding: .25rem .6rem; font-size: .85rem; }
+.rr-analytics-bar label { display: flex; align-items: center; gap: .35rem; }
+.rr-analytics-bar input[type="date"] { flex: 0 0 auto; }
+
+/* Moderation empty state */
+.rr-empty { display: grid; justify-items: center; gap: .5rem; padding: 2.5rem 1rem; text-align: center; color: var(--muted, #a8b0d0); }
+.rr-empty strong { font-size: 1.1rem; color: inherit; }
+.rr-empty p { margin: 0; }
+
+/* Sidebar icons and integrity header */
+.rr-nav-group a { display: flex; align-items: center; gap: .6rem; }
+.rr-nav-group a svg { flex: none; opacity: .85; }
+.rr-head-row { justify-content: space-between; }
+.rr-head-row .rr-note { margin: 0; flex: 1 1 18rem; }

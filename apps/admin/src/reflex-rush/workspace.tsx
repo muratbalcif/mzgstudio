@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { BarChart3, Bell, Bot, CalendarRange, Coins, Cpu, LayoutGrid, Megaphone, Puzzle, ScrollText, Settings, ShieldAlert, ShieldCheck, ShoppingBag, Swords, Target, Trophy, Users, type LucideIcon } from "lucide-react";
 import { Button } from "@mzg/ui";
 import { operations, type Operation } from "@mzg/shared/reflex-rush";
 import type { Language } from "../strings";
@@ -96,6 +97,12 @@ const navGroups: [[string, string], Section[]][] = [
   [["Business", "İş"], ["economy", "purchases", "ads"]],
   [["Operations", "Operasyon"], ["notifications", "analytics", "moderation", "integrity", "config", "audit"]],
 ];
+const navIcons: Record<Section, LucideIcon> = {
+  overview: LayoutGrid, players: Users, seasons: CalendarRange, ranked: Trophy, duels: Swords,
+  minigames: Puzzle, matchmaking: Bot, challenges: Target, bots: Cpu,
+  economy: Coins, purchases: ShoppingBag, ads: Megaphone,
+  notifications: Bell, analytics: BarChart3, moderation: ShieldAlert, integrity: ShieldCheck, config: Settings, audit: ScrollText,
+};
 const ranges = [1, 7, 30, 90];
 
 function Overview({ t, index }: { t: Localize; index: number }) {
@@ -149,7 +156,8 @@ export default function ReflexRushWorkspace({ locale, hash }: { locale: Language
     <aside className="rr-sidebar" aria-label="Reflex Rush">
       <strong className="rr-brand"><span aria-hidden="true">◆</span>Reflex Rush</strong>
       <nav>{navGroups.map(([group, keys]) => <div key={group[0]} className="rr-nav-group"><small>{group[index]}</small>
-        {keys.map(key => <a key={key} aria-current={section === key ? "page" : undefined} href={reflexRushHref(key)}>{sections[key][index]}</a>)}
+        {keys.map(key => { const Icon = navIcons[key]; return <a key={key} aria-current={section === key ? "page" : undefined} href={reflexRushHref(key)}>
+          <Icon size={18} aria-hidden="true"/>{sections[key][index]}</a>; })}
       </div>)}</nav>
     </aside>
     <section className="panel rr-panel" aria-labelledby="rr-section">

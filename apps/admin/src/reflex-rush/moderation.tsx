@@ -1,9 +1,12 @@
 import { useState } from "react";
+import { useInfiniteQuery } from "@tanstack/react-query";
+import { AlertTriangle, CheckCircle2, Clock, Filter, Flag, RotateCw, Scale, Search, ShieldCheck } from "lucide-react";
 import { Button } from "@mzg/ui";
+import { Drawer, Kpi, KpiRow, LoadError, Pager, Skeleton, Status, Tabs } from "./kit";
 import { schemas, type Field } from "@mzg/shared/reflex-rush";
-import { record, records, resource, text, type Data } from "./client";
+import { call, record, records, resource, text, type Data } from "./client";
 import { canRead, QueryState, useResource, type ManagementProps } from "./management";
-import { DataTable, Display, Fields, MutationForm, ReadOperation, operation } from "./operation";
+import { DataTable, Display, Fields, MutationForm, ReadOperation, istanbulInput, operation, type Localize } from "./operation";
 
 const reports = "/moderation/reports";
 const report = reports+"/{id}";
@@ -14,32 +17,123 @@ const reason:Field = {required:true,minLength:3,maxLength:500};
 const confirm:Field = {required:true,minLength:36,maxLength:36};
 const evidenceTypes = ["RUN","DUEL","NOTE","MESSAGE"];
 
+type Filters = {status:string;category:string;priority:string;assigned_to:string;target_id:string};
+const noFilters:Filters = {status:"",category:"",priority:"",assigned_to:"",target_id:""};
+const open = ["PENDING","IN_REVIEW"], done = ["ACTIONED","DISMISSED"];
+const when = (value:unknown)=>value ? istanbulInput(value).replace("T"," ") : "—";
+const player = (row:Data)=>{ const target = record(row.target); return text(record(target.profile).displayName) || text(target.publicCode) || text(row.targetId).slice(0,8); };
+
+/** Count from one bounded page: exact when the backend says there is no next page, otherwise "100+". */
+function useCount(path:string, enabled:boolean, pick:(rows:Data[])=>number = rows=>rows.length) {
+  const query = useResource(path, enabled);
+  if (query.data===undefined) return null;
+  const data = record(query.data);
+  const value = pick(records(data.items));
+  return data.next_cursor ? `${value}+` : value;
+}
+
+function Empty({filtered,onClear,t}:{filtered:boolean;onClear:()=>void;t:Localize}) {
+  return <div className="rr-empty"><ShieldCheck size={40} aria-hidden="true"/>
+    <strong>{t(filtered ? "noReportsFiltered" : "noReportsYet")}</strong>
+    <p>{t(filtered ? "noReportsFilteredNote" : "noReportsNote")}</p>
+    {filtered && <Button onClick={onClear}><RotateCw size={14} aria-hidden="true"/> {t("clearFilters")}</Button>}</div>;
+}
+
+function Reports({props,statuses}:{props:ManagementProps;statuses:string[]}) {
+  const {t} = props;
+  const [filters,setFilters] = useState<Filters>(noFilters);
+  const [q,setQ] = useState("");
+  const [drawer,setDrawer] = useState(false);
+  const [page,setPage] = useState(0);
+  const [size,setSize] = useState(25);
+  const [selected,setSelected] = useState("");
+  const search = new URLSearchParams(Object.entries(filters).filter(([,value])=>value));
+  const pages = useInfiniteQuery({
+    queryKey:["rr",reports,search.toString()], initialPageParam:"",
+    queryFn:({pageParam})=>call(reports+"?limit=100"+(search.size?"&"+search:"")+(pageParam?"&cursor="+encodeURIComponent(pageParam):"")),
+    getNextPageParam:last=>text(record(last).next_cursor)||undefined,
+  });
+  const needle = q.trim().toLowerCase();
+  const rows = (pages.data?.pages.flatMap(item=>records(record(item).items)) ?? []).filter(row=>statuses.includes(text(row.reviewStatus)) &&
+    (!needle || [player(row),text(record(row.target).publicCode),row.targetId,row.id,row.category].some(value=>text(value).toLowerCase().includes(needle))));
+  const count = Object.values(filters).filter(Boolean).length;
+  const clear = ()=>{setFilters(noFilters);setQ("");setPage(0);};
+  const goTo = (next:number)=>{ if((next+1)*size>rows.length && pages.hasNextPage) void pages.fetchNextPage(); setPage(next); };
+  return <>
+    <div className="rr-filter-row">
+      <label className="rr-search"><Search size={16} aria-hidden="true"/>
+        <input type="search" placeholder={t("searchReports")} aria-label={t("searchReports")} value={q} onChange={event=>{setQ(event.target.value);setPage(0);}}/></label>
+      <select aria-label={t("status")} value={filters.status} onChange={event=>{setFilters({...filters,status:event.target.value});setPage(0);}}>
+        <option value="">{t("allStatuses")}</option>{statuses.map(key=><option key={key} value={key}>{t(key)}</option>)}</select>
+      <select aria-label={t("priority")} value={filters.priority} onChange={event=>{setFilters({...filters,priority:event.target.value});setPage(0);}}>
+        <option value="">{t("allPriorities")}</option>{["URGENT","HIGH","NORMAL","LOW"].map(key=><option key={key} value={key}>{t(key)}</option>)}</select>
+      <Button onClick={()=>setDrawer(true)}><Filter size={16} aria-hidden="true"/> {t("filters")}{count ? ` (${count})` : ""}</Button>
+    </div>
+    {pages.error ? <LoadError error={pages.error} title="reportsUnavailable" onRetry={()=>void pages.refetch()} t={t}/> :
+      pages.isPending ? <Skeleton rows={5}/> : <section className="rr-card">
+        {rows.length ? <DataTable t={t} columns={["player","category","priority","status","assignedTo","createdAt"]} onOpen={row=>setSelected(text(row.id))}
+          items={rows.slice(page*size,(page+1)*size).map(row=>({id:row.id,player:player(row),category:t(text(row.category)),
+            priority:<Status value={text(row.priority)} t={t}/>,status:<Status value={text(row.reviewStatus)} t={t}/>,
+            assignedTo:text(row.assignedTo)||t("unassigned"),createdAt:when(row.createdAt)}))}/> :
+          <Empty filtered={!!count || !!needle} onClear={clear} t={t}/>}
+        {rows.length>0 && <Pager page={page} size={size} total={rows.length} more={pages.hasNextPage} onPage={goTo} onSize={value=>{setSize(value);setPage(0);}} t={t}/>}
+      </section>}
+    {drawer && <Drawer title={t("filters")} onClose={()=>setDrawer(false)} t={t}>
+      <form className="form-grid" onSubmit={event=>{
+        event.preventDefault();
+        const form = new FormData(event.currentTarget);
+        setFilters({...filters,category:text(form.get("category")).trim(),assigned_to:text(form.get("assigned_to")).trim(),target_id:text(form.get("target_id")).trim()});
+        setPage(0);setDrawer(false);
+      }}>
+        <label>{t("category")}<input name="category" defaultValue={filters.category} maxLength={32}/></label>
+        <label>{t("assignedTo")}<input name="assigned_to" defaultValue={filters.assigned_to} maxLength={64}/></label>
+        <label>{t("reportedPlayerId")}<input name="target_id" defaultValue={filters.target_id} pattern="[0-9a-fA-F-]{36}"/></label>
+        <div className="toolbar"><Button type="submit" className="primary">{t("apply")}</Button>
+          <Button type="button" onClick={()=>{clear();setDrawer(false);}}>{t("clear")}</Button></div>
+      </form>
+    </Drawer>}
+    {selected && <Drawer title={t("reportDetail")} onClose={()=>setSelected("")} t={t}><ReportDetail id={selected} key={selected} props={props}/></Drawer>}
+  </>;
+}
+
 export function Moderation(props:ManagementProps) {
   const {t} = props;
   const [tab,setTab] = useState("reportQueue");
-  const [selected,setSelected] = useState("");
   const [appeal,setAppeal] = useState<Data>();
-  if (!canRead(props,reports)) return <p>{t("noAccess")}</p>;
-  return <>
-    <div className="toolbar">{["reportQueue","appeals"].map(value=><Button key={value} aria-pressed={value===tab}
-      onClick={()=>setTab(value)}>{t(value)}</Button>)}</div>
-    {tab==="reportQueue" ? <>
-      <ReadOperation op={operation(reports)} t={t}>{payload=><DataTable items={records(record(payload).items)}
-        columns={["createdAt","priority","reviewStatus","category","assignedTo"]} t={t} onOpen={row=>setSelected(text(row.id))}/>}</ReadOperation>
-      {selected && <ReportDetail id={selected} key={selected} props={props}/>}
-    </> : <>
-      <ReadOperation op={operation("/moderation/appeals")} t={t}>{payload=><DataTable items={records(record(payload).items)}
-        columns={["createdAt","playerId","kind","appealStatus","appealReviewedAt"]} t={t} onOpen={setAppeal}/>}</ReadOperation>
-      {appeal && <section className="rr-subpanel" key={text(appeal.id)}>
-        <h3>{t("appealReview")}</h3>
-        <Display value={Object.fromEntries(["id","playerId","kind","appealStatus","appealNote","createdAt","appealReviewedAt","appealReviewedBy"]
+  const readable = canRead(props,reports);
+  const appealsReadable = canRead(props,"/moderation/appeals");
+  const pending = useCount(reports+"?status=PENDING&limit=100",readable);
+  const reviewing = useCount(reports+"?status=IN_REVIEW&limit=100",readable);
+  const high = (rows:Data[])=>rows.filter(row=>["HIGH","URGENT"].includes(text(row.priority)) && open.includes(text(row.reviewStatus))).length;
+  const urgent = useCount(reports+"?priority=URGENT&limit=100",readable,high);
+  const highOnly = useCount(reports+"?priority=HIGH&limit=100",readable,high);
+  const appeals = useCount("/moderation/appeals?status=PENDING",appealsReadable);
+  if (!readable) return <p>{t("noAccess")}</p>;
+  const sum = urgent===null || highOnly===null ? null : typeof urgent==="number" && typeof highOnly==="number" ? urgent+highOnly : `${parseInt(String(urgent))+parseInt(String(highOnly))}+`;
+  return <div className="rr-overview">
+    <KpiRow>
+      <Kpi icon={Flag} label="pendingReports" value={pending} t={t}/>
+      <Kpi icon={Clock} label="inReviewReports" value={reviewing} t={t}/>
+      <Kpi icon={AlertTriangle} label="highPriorityCases" value={sum} note="openOnly" t={t}/>
+      <Kpi icon={Scale} label="pendingAppeals" value={appealsReadable ? appeals : null} t={t}/>
+    </KpiRow>
+    <Tabs label="moderation" tabs={[["reportQueue",Flag],...(appealsReadable?[["appeals",Scale] as [string,typeof Flag]]:[]),["resolved",CheckCircle2]]} value={tab} onChange={setTab} t={t}/>
+    {tab==="reportQueue" && <Reports key="queue" props={props} statuses={open}/>}
+    {tab==="resolved" && <Reports key="resolved" props={props} statuses={done}/>}
+    {tab==="appeals" && <>
+      <ReadOperation op={operation("/moderation/appeals")} t={t}>{payload=>records(record(payload).items).length ?
+        <DataTable items={records(record(payload).items).map(row=>({...row,appealStatus:<Status value={text(row.appealStatus)} t={t}/>,createdAt:when(row.createdAt)}))}
+          columns={["createdAt","playerId","kind","appealStatus","appealReviewedAt"]} t={t} onOpen={row=>setAppeal(records(record(payload).items).find(item=>item.id===row.id))}/> :
+        <div className="rr-empty"><Scale size={40} aria-hidden="true"/><strong>{t("noAppeals")}</strong></div>}</ReadOperation>
+      {appeal && <Drawer title={t("appealReview")} onClose={()=>setAppeal(undefined)} t={t}><section key={text(appeal.id)}>
+        <Display value={Object.fromEntries(["playerId","kind","appealStatus","appealNote","createdAt","appealReviewedAt","appealReviewedBy"]
           .map(key=>[key,appeal[key]]))} t={t}/>
         {appeal.appealStatus==="PENDING" && props.allowed(operation(suspensions+"/appeal-decision","POST")) &&
           <MutationForm op={operation(suspensions+"/appeal-decision","POST")} params={{id:text(appeal.id)}}
             expected={text(appeal.id)} title={t("appealReview")} t={t} onSuccess={row=>setAppeal(record(row))}/>}
-      </section>}
+      </section></Drawer>}
     </>}
-  </>;
+  </div>;
 }
 
 function ReportDetail({id,props}:{id:string;props:ManagementProps}) {
@@ -59,8 +153,7 @@ function ReportDetail({id,props}:{id:string;props:ManagementProps}) {
   const notes = records(payload.notes);
   const history = records(payload.history);
   const evidence = records(info.evidence);
-  return <section className="rr-subpanel">
-    <h3>{t("reportDetail")}</h3>
+  return <section>
     <QueryState query={detail} t={t}/>
     {detail.data!==undefined && <>
       <div className="toolbar"><span className="status">{t(text(info.reviewStatus))}</span>
