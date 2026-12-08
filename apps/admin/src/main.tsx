@@ -1,4 +1,4 @@
-import { StrictMode, useEffect, useState } from "react";
+import { lazy, StrictMode, Suspense, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { Activity, Bell, ChevronDown, ChevronRight, ClipboardList, FileText, Gamepad2, Globe, ImageIcon, LayoutDashboard, Mail, Megaphone, Menu, PackageCheck, Search, Settings, Shield, ShoppingBag, Smartphone, SunMoon, Users } from "lucide-react";
@@ -10,18 +10,23 @@ import { PurchasesPanel } from "./purchases-panel";
 import { Dashboard, Workspace } from "./workspace";
 import { canWrite, type Role } from "@mzg/shared";
 import "./styles.css";
+import { isReflexRushHash } from "./reflex-rush/navigation";
+
+const ReflexRushWorkspace = lazy(() => import("./reflex-rush/workspace"));
 
 const sections = {dashboard:LayoutDashboard,apps:Smartphone,games:Gamepad2,web:Globe,media:ImageIcon,stores:PackageCheck,legal:FileText,ads:Megaphone,purchases:ShoppingBag,messages:Mail,analytics:Activity,seo:Search,settings:Settings,users:Users,audit:ClipboardList,publications:Shield} as const;
 export type Section=keyof typeof sections;
 const query=new QueryClient({defaultOptions:{queries:{retry:false,staleTime:10_000}}});
 function getSection():Section{
   const current=location.hash.slice(1);
+  if (isReflexRushHash(location.hash)) return "apps";
   return Object.hasOwn(sections,current)?current as Section:"dashboard";
 }
 function App(){
   const [locale,setLocale]=useState<Language>(()=>localStorage.getItem("mzg-admin-language")==="en"?"en":"tr");
   const [light,setLight]=useState(()=>localStorage.getItem("mzg-admin-theme")==="light");
   const [compact,setCompact]=useState(false), [mobile,setMobile]=useState(false), [section,setSection]=useState(getSection);
+  const [hash,setHash]=useState(() => location.hash);
   const [dirty,setDirty]=useState(false), [search,setSearch]=useState(""), [toast,setToast]=useState("");
   const t=messages[locale];
   const profile=useQuery({queryKey:["me"],queryFn:()=>api<{id:string;email:string;role:Role}>("me")});
@@ -32,7 +37,7 @@ function App(){
     localStorage.setItem("mzg-admin-language",locale);localStorage.setItem("mzg-admin-theme",light?"light":"dark");
   },[locale,light]);
   useEffect(()=>{
-    const handle=()=>setSection(getSection());window.addEventListener("hashchange",handle);
+    const handle=()=>{setSection(getSection());setHash(location.hash);};window.addEventListener("hashchange",handle);
     return ()=>window.removeEventListener("hashchange",handle);
   },[]);
   useEffect(()=>{
@@ -43,7 +48,7 @@ function App(){
   useEffect(()=>{if(!toast)return;const timeout=setTimeout(()=>setToast(""),4000);return()=>clearTimeout(timeout);},[toast]);
   function go(next:Section){
     if(dirty && !window.confirm(t.unsaved))return;
-    setDirty(false);setMobile(false);setSection(next);location.hash=next;
+    setDirty(false);setMobile(false);setSection(next);location.hash=next;setHash(location.hash);
   }
   const controls=<><Button aria-label={t.theme} onClick={()=>setLight(!light)}><SunMoon size={17}/></Button><Button aria-label={t.language} onClick={()=>setLocale(locale==="tr"?"en":"tr")}>{locale==="tr"?"EN":"TR"}</Button></>;
   if(!profile.data) return <main className="gate">
@@ -76,7 +81,7 @@ function App(){
       <main id="content" tabIndex={-1}>
         <p className="crumb">MZG Admin <ChevronRight size={13}/> {t[section]}</p>
         <div className="title"><h1>{t[section]}</h1>{section==="dashboard"&&canWrite(access.role)&&<Button className="primary" onClick={()=>go("apps")}>{t.new} +</Button>}</div>
-        {section==="dashboard"?<Dashboard t={t} go={go}/>:section==="legal"?<LegalEditor locale={locale} t={t} role={access.role} notify={setToast} dirty={setDirty}/>:section==="purchases"?<PurchasesPanel locale={locale} t={t} role={access.role} notify={setToast}/>:<Workspace key={section} section={section} locale={locale} t={t} role={access.role} notify={setToast} dirty={setDirty}/>}
+        {isReflexRushHash(hash)?<Suspense fallback={<p role="status">{t.loading}</p>}><ReflexRushWorkspace locale={locale} hash={hash}/></Suspense>:section==="dashboard"?<Dashboard t={t} go={go}/>:section==="legal"?<LegalEditor locale={locale} t={t} role={access.role} notify={setToast} dirty={setDirty}/>:section==="purchases"?<PurchasesPanel locale={locale} t={t} role={access.role} notify={setToast}/>:<Workspace key={section} section={section} locale={locale} t={t} role={access.role} notify={setToast} dirty={setDirty}/>}
       </main>
       {toast&&<div role="status" className="toast">{toast}</div>}
     </div>

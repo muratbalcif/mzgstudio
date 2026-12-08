@@ -15,10 +15,14 @@ import type { Api } from "./repository";
 import { type Env } from "./env";
 import { purchaseAdminRoutes } from "./purchases/admin-routes";
 import { purchaseRoutes } from "./purchases/routes";
+import { reflexRushResource } from "@mzg/shared/reflex-rush";
+import { forwardReflexRush } from "./reflex-rush/gateway";
 import { PurchaseReconciliationService } from "./purchases/reconciliation";
 
 const app = new Hono<Api>();
 const prefix="/api/v1";
+const reflexRushPath = prefix + "/admin/" + reflexRushResource;
+const isReflexRush = (path: string) => path.startsWith(reflexRushPath + "/");
 app.use("*",secureHeaders({xFrameOptions:"DENY",referrerPolicy:"no-referrer",xContentTypeOptions:"nosniff"}));
 app.use("*",async(c,next)=>{
   if(c.env.APP_ENV==="production" && (!c.env.API_HOST || new URL(c.req.url).host!==c.env.API_HOST)) return c.json({error:"NOT_FOUND"},404);
@@ -29,8 +33,9 @@ app.use("*",async(c,next)=>{
   if(origin===allowed && origin && (admin || pub)){
     c.header("Access-Control-Allow-Origin",origin);
     c.header("Access-Control-Allow-Credentials","true");
-    c.header("Access-Control-Allow-Headers","Content-Type, X-MZG-Request");
-    c.header("Access-Control-Allow-Methods","GET, POST, PUT, DELETE, OPTIONS");
+    c.header("Access-Control-Allow-Headers",isReflexRush(path) ? "Content-Type, X-MZG-Request, Idempotency-Key" : "Content-Type, X-MZG-Request");
+    if (isReflexRush(path)) c.header("Access-Control-Expose-Headers","Idempotent-Replay");
+    c.header("Access-Control-Allow-Methods",isReflexRush(path) ? "GET, POST, PATCH, OPTIONS" : "GET, POST, PUT, DELETE, OPTIONS");
     c.header("Vary","Origin");
     if(c.req.method==="OPTIONS") return c.body(null,204);
   }
@@ -46,7 +51,7 @@ app.use(prefix+"/admin/*",async(c,next)=>{
   const actor=await authenticate(c.env,c.req.header("Cf-Access-Jwt-Assertion"));
   if(!actor) return c.json({error:"UNAUTHORIZED"},401);
   if(!await limit(c.env,"admin",actor.id,350,60)) return c.json({error:"RATE_LIMITED"},429);
-  if(!["GET","HEAD"].includes(c.req.method) && !canWrite(actor.role)) return c.json({error:"FORBIDDEN"},403);
+  if(!isReflexRush(new URL(c.req.url).pathname) && !["GET","HEAD"].includes(c.req.method) && !canWrite(actor.role)) return c.json({error:"FORBIDDEN"},403);
   if(c.req.path.startsWith(prefix+"/admin/publications") && !canOperate(actor.role)) return c.json({error:"FORBIDDEN"},403);
   if(c.req.path.startsWith(prefix+"/admin/messages") && !canOperate(actor.role)) return c.json({error:"FORBIDDEN"},403);
   if(c.req.path.startsWith(prefix+"/admin/purchases") && !canOperate(actor.role) && !["GET","HEAD"].includes(c.req.method)) return c.json({error:"FORBIDDEN"},403);
@@ -67,6 +72,15 @@ app.get(prefix+"/build/media/:id",async(c)=>{
 });
 app.route(prefix+"/public",publicRoutes);
 app.route(prefix+"/purchases",purchaseRoutes);
+app.use(reflexRushPath + "/*", bodyLimit({
+  maxSize: 256_000, onError: c => c.json({error:{code:"RR_BODY_TOO_LARGE"}},413),
+}));
+app.all(reflexRushPath + "/*", async c => {
+  const pathname = new URL(c.req.url).pathname;
+  if (!isReflexRush(pathname)) return c.json({error:{code:"RR_ROUTE_NOT_ALLOWED"}},404);
+  const upstream = await forwardReflexRush(c.req.raw, c.env, c.get("actor").id, pathname.slice(reflexRushPath.length));
+  return c.newResponse(upstream.body, upstream);
+});
 app.route(prefix+"/admin",adminRoutes);
 app.route(prefix+"/admin/products",productRoutes);
 app.route(prefix+"/admin/legal",legalRoutes);

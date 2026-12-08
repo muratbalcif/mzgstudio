@@ -118,7 +118,7 @@ function base64UrlDecode(value: string): string {
   return new TextDecoder().decode(base64UrlToBytes(value));
 }
 
-function base64UrlToBytes(value: string): Uint8Array {
+function base64UrlToBytes(value: string): Uint8Array<ArrayBuffer> {
   const padded = value.replace(/-/g, "+").replace(/_/g, "/")
     + "=".repeat((4 - (value.length % 4)) % 4);
   const binary = atob(padded);
