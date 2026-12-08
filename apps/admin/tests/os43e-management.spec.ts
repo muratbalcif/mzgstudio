@@ -112,7 +112,7 @@ test("analytics-only readers cannot mutate ad policy or campaigns",async({page})
   await expect(page.getByText("Effective API version")).toBeVisible();
   await expect(page.getByText("Create ad policy draft",{exact:true})).toHaveCount(0);
   await page.getByRole("link",{name:"Notifications",exact:true}).click();
-  await expect(page.getByRole("heading",{name:"Notification analytics"})).toBeVisible();
+  await expect(page.getByRole("heading",{name:"Delivery statuses"})).toBeVisible();
   await expect(page.getByRole("button",{name:"Campaigns",exact:true})).toHaveCount(0);
   await expect(page.getByText("Stop push notifications",{exact:true})).toHaveCount(0);
 });
@@ -126,7 +126,8 @@ test("campaign wizard sends only supported audience fields and rejects arbitrary
   });
   await page.goto("/#apps/reflex-rush/notifications");
   await page.getByRole("button",{name:"Campaigns",exact:true}).click();
-  await page.getByText("Create campaign draft",{exact:true}).click();
+  await page.getByRole("button",{name:"Create campaign draft"}).click();
+  await page.getByRole("dialog").locator("summary").filter({hasText:"Create campaign draft"}).click();
   const wizard = page.locator("details[open]");
   await wizard.getByRole("textbox",{name:"Campaign name",exact:true}).fill("QA");
   await wizard.getByRole("textbox",{name:"English title",exact:true}).fill("Hello");
