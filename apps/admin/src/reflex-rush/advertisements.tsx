@@ -1,7 +1,10 @@
 import { useState } from "react";
+import { AlertTriangle, BadgeCheck, Gift, History, LayoutDashboard, Megaphone, OctagonX, PanelTop, PlayCircle, Server, Settings, ShieldCheck, Smartphone } from "lucide-react";
+import { Button } from "@mzg/ui";
+import { Drawer, Kpi, KpiRow, Status, Tabs } from "./kit";
 import { schemas, type Field } from "@mzg/shared/reflex-rush";
 import { record, records, text, type Data } from "./client";
-import { CountChart, Metrics, QueryState, canRead, useResource, type ManagementProps } from "./management";
+import { Metrics, QueryState, canRead, useResource, type ManagementProps } from "./management";
 import { DataTable, Display, Fields, MutationForm, ReadOperation, fieldValues, operation, type Localize } from "./operation";
 
 const toggles = ["banner_enabled", "interstitial_enabled", "rewarded_continue", "rewarded_double_score", "shop_bonus", "daily_bonus"];
@@ -83,67 +86,125 @@ function VersionDetail({ row, current, t, writable }: {row:Data; current:unknown
   </section>;
 }
 
+type Payload = Record<string, unknown>;
+const on = (policy: Payload, key: string) => policy[key] !== false;
+const placed = (policy: Payload, key: string) => !Array.isArray(policy.placements) || policy.placements.includes(key);
+const groups: [string, typeof Megaphone, string[], string[], string[]][] = [
+  ["banner", Megaphone, ["banner_enabled"], ["menu_banner"], []],
+  ["interstitial", PanelTop, ["interstitial_enabled"], ["result_interstitial"],
+    ["interstitial_min_completed_runs", "interstitial_every_n_completed_runs", "interstitial_min_interval_seconds", "interstitial_max_per_session", "interstitial_max_per_day", "first_session_grace_runs"]],
+  ["rewarded", Gift, ["rewarded_continue", "rewarded_double_score", "shop_bonus", "daily_bonus"], ["result_continue", "result_double_score", "shop_bonus", "daily_bonus"],
+    ["rewarded_cooldown_seconds", "rewarded_max_per_day"]],
+];
+
+function PlacementCards({ policy, rewards, t }: { policy: Payload; rewards: Data | undefined; t: Localize }) {
+  const limits = record(policy.rewarded_daily_limits);
+  return <div className="rr-card-grid">{groups.map(([key, Icon, switches, slots, settings]) => {
+    const enabled = switches.some(name => on(policy, name));
+    return <section key={key} className="rr-card rr-block">
+      <header><Icon size={18} aria-hidden="true"/><div><h3>{t("adGroup_" + key)}</h3></div><Status value={enabled ? "ENABLED" : "DISABLED"} t={t}/></header>
+      <ul className="rr-list">{slots.map((slot, index) => <li key={slot}>{t("placement_" + slot)}
+        <Status value={on(policy, switches[Math.min(index, switches.length - 1)]) && placed(policy, slot) ? "ENABLED" : "DISABLED"} t={t}/></li>)}</ul>
+      {!!settings.length && <dl className="rr-pairs">{settings.map(name => <div key={name}><dt>{t(name)}</dt><dd>{text(policy[name] ?? record(floors)[name] ?? record(caps)[name]) || "—"}</dd></div>)}</dl>}
+      {key === "rewarded" && <dl className="rr-pairs">{["shop_bonus", "daily_bonus"].map(name => <div key={name}><dt>{t(name)}</dt>
+        <dd>{text(limits[name] ?? "—")} {t("perDay")} · {rewards ? text(record(record(rewards)[name]).amount) + " SC" : t("unavailable")}</dd></div>)}</dl>}
+    </section>;
+  })}</div>;
+}
+
+function Guardrails({ t }: { t: Localize }) {
+  return <section className="rr-card"><h3><ShieldCheck size={16} aria-hidden="true"/> {t("adGuardrails")}</h3>
+    <ul className="rr-list">{["guardRemoveAds", "guardConsent", "guardCompetitive", "guardSsv"].map(key => <li key={key}>{t(key)}</li>)}</ul></section>;
+}
+
 export function Advertisements(props: ManagementProps) {
   const {t, allowed, permissions} = props;
   const historyAllowed = canRead(props, "/config/{domain}");
   const metricsAllowed = canRead(props, "/ads/metrics");
+  const economyAllowed = canRead(props, "/economy");
   const playerHistoryAllowed = canRead(props,"/players/{id}/{section}") && permissions.includes("purchases.read");
   const writable = allowed(operation("/config/{domain}/drafts","POST")) && permissions.includes("liveconfig.ads.write");
   const history = useResource("/config/ads", historyAllowed);
+  const [range] = useState(() => { const to = new Date(); return {to: to.toISOString(), from: new Date(to.getTime() - 7 * 86_400_000).toISOString()}; });
+  const metrics = useResource(`/ads/metrics?from=${range.from}&to=${range.to}`, metricsAllowed);
+  const economy = useResource("/economy", economyAllowed);
+  const [tab, setTab] = useState("overview");
   const [selected, setSelected] = useState("");
+  const [editor, setEditor] = useState<"" | "edit" | "stop">("");
   const data = record(history.data);
   const versions = records(data.items);
   const published = versions.find(row => row.status === "PUBLISHED");
+  const policy = record(published?.payload);
   const active = versions.find(row => text(row.version) === selected);
-  const choose = (row: unknown) => setSelected(text(record(row).version));
-  if (!historyAllowed && !metricsAllowed && !playerHistoryAllowed) return <p>{t("noAccess")}</p>;
-  return <>
-    <p className="rr-note">{t("mobileApply")}</p>
-    {historyAllowed && <section className="rr-subpanel">
-      <h3>{t("adPolicy")}</h3>
-      <QueryState query={history} t={t}/>
-      {history.data !== undefined && <>
-        <Metrics t={t} rows={[
-          {label:"publishedVersion",value:published?.version ?? data.current_version},
-          {label:"backendVersion",value:data.current_version},
-          {label:"deviceVersion",value:null},
-        ]}/>
-        <p>{t("min_client_version")} <strong>{published ? text(published.minClientVersion) || "—" : "—"}</strong></p>
-        {writable && <div className="rr-commands">
-          <PolicyDraft key={text(published?.version)} policy={record(published?.payload)} minimum={text(published?.minClientVersion)} t={t} emergency={false} onSaved={choose}/>
-          <PolicyDraft policy={{}} minimum="" t={t} emergency onSaved={choose}/>
-        </div>}
-        <h4>{t("versionHistory")}</h4>
-        <DataTable items={versions} columns={["version","status","minClientVersion","publishedAt","note"]} onOpen={choose} t={t}/>
-        {active && <VersionDetail key={selected} row={active} current={data.current_version} t={t} writable={writable}/>}
-      </>}
+  const summary = record(metrics.data);
+  const rewarded = records(record(summary.rewarded).items);
+  const total = (status?: string) => metrics.data === undefined ? null : rewarded.filter(row => !status || row.status === status).reduce((n, row) => n + Number(row.count ?? 0), 0);
+  const rewards = economy.data === undefined ? undefined : record(record(record(economy.data).rewarded_ads).rules);
+  const choose = (row: unknown) => { setSelected(text(record(row).version)); };
+  const tabs = ([["overview", LayoutDashboard, metricsAllowed || historyAllowed], ["placements", PanelTop, historyAllowed], ["rewardedAdsTab", Gift, metricsAllowed || playerHistoryAllowed],
+    ["policyConfiguration", Settings, historyAllowed], ["versionHistory", History, historyAllowed]] as const).filter(([, , ok]) => ok);
+  if (!tabs.length) return <p>{t("noAccess")}</p>;
+  const versionsKpis = <KpiRow>
+    <Kpi icon={History} label="publishedVersion" value={published ? "v" + text(published.version) : history.data === undefined ? null : t("none")} t={t}/>
+    <Kpi icon={Server} label="effectiveApiVersion" value={metrics.data === undefined ? null : "v" + (text(record(summary.policy).version) || "0")} t={t}/>
+    <Kpi icon={Smartphone} label="deviceVersion" value={null} note="deviceVersionNote" t={t}/>
+  </KpiRow>;
+  return <div className="rr-overview">
+    <Tabs label="ads" tabs={tabs.map(([key, icon]) => [key, icon])} value={tab} onChange={setTab} t={t}/>
+    {historyAllowed && tab !== "rewardedAdsTab" && <QueryState query={history} t={t} title="adPolicyUnavailable"/>}
+    {tab === "overview" && <>
+      {metricsAllowed && <QueryState query={metrics} t={t} title="adMetricsUnavailable"/>}
+      <KpiRow>
+        <Kpi icon={BadgeCheck} label="verifiedRewards" value={total("GRANTED")} note="last7Days" t={t}/>
+        <Kpi icon={PlayCircle} label="rewardCallbacks" value={total()} note="last7Days" t={t}/>
+        <Kpi icon={AlertTriangle} label="failedCallbacks" value={null} note="ssvFailuresNotExposed" t={t}/>
+        <Kpi icon={ShieldCheck} label="ssvStatus" value={metrics.data === undefined ? null : t(text(record(summary.rewarded).status) || "unavailable")} t={t}/>
+      </KpiRow>
+      {versionsKpis}
+      {metrics.data !== undefined && <Metrics t={t} rows={["requests", "impressions", "failures", "revenue"].map(label => ({label, value: null, status: text(record(summary[label]).status) || "unavailable"}))}/>}
+      {writable && published && <div className="toolbar">
+        <Button className="danger" onClick={() => setEditor("stop")}><OctagonX size={16} aria-hidden="true"/> {t("emergencyAdStop")}</Button></div>}
+      <Guardrails t={t}/>
+    </>}
+    {tab === "placements" && history.data !== undefined && <>
+      <PlacementCards policy={policy} rewards={rewards} t={t}/>
+      {writable && <div className="toolbar"><Button className="primary" onClick={() => setEditor("edit")}><Settings size={16} aria-hidden="true"/> {t("editAdPolicy")}</Button></div>}
+    </>}
+    {tab === "rewardedAdsTab" && <>
+      {metricsAllowed && <QueryState query={metrics} t={t} title="adMetricsUnavailable"/>}
+      {metrics.data !== undefined && <section className="rr-card"><h3>{t("ssvMetrics")}</h3>
+        <p className="rr-note">{t("source")}: {text(record(summary.rewarded).source) || "—"}</p>
+        <DataTable items={rewarded.map(row => ({...row, status: <Status value={text(row.status)} t={t}/>}))} columns={["reward_type","placement","status","count","sc"]} t={t}/>
+        <p className="rr-note">{t("ssvLimits")}</p></section>}
+      {playerHistoryAllowed && <section className="rr-card">
+        <h3>{t("playerRewardHistory")}</h3>
+        <p className="rr-note">{t("playerRewardHistoryNote")}</p>
+        <ReadOperation op={operation("/players/{id}/{section}")} params={{section:"purchases"}} auto={false} t={key=>t(key === "id" ? "player_id" : key)}>
+          {payload => <DataTable items={records(record(payload).rewarded_ads)}
+            columns={["rewardType","placementId","status","rewardAmount","createdAt","grantedAt"]} t={t}/>}
+        </ReadOperation>
+      </section>}
+    </>}
+    {tab === "policyConfiguration" && history.data !== undefined && <>
+      {versionsKpis}
+      <p className="rr-note">{t("mobileApply")}</p>
+      <p>{t("min_client_version")} <strong>{published ? text(published.minClientVersion) || "—" : "—"}</strong></p>
+      <details className="rr-card"><summary>{t("policyPayload")}</summary><Display value={published?.payload} t={t}/></details>
+      {writable ? <div className="toolbar">
+        <Button className="primary" onClick={() => setEditor("edit")}><Settings size={16} aria-hidden="true"/> {t("editAdPolicy")}</Button>
+        {published && <Button className="danger" onClick={() => setEditor("stop")}><OctagonX size={16} aria-hidden="true"/> {t("emergencyAdStop")}</Button>}
+      </div> : <p className="rr-note">{t("adReadOnly")}</p>}
+    </>}
+    {tab === "versionHistory" && history.data !== undefined && <section className="rr-card">
+      <DataTable items={versions.map(row => ({...row, status: <Status value={text(row.status)} t={t}/>}))} columns={["version","status","minClientVersion","publishedAt","note"]}
+        onOpen={row => { choose(row); setEditor(""); }} t={t}/>
     </section>}
-    {metricsAllowed && <section className="rr-subpanel">
-      <h3>{t("ssvMetrics")}</h3>
-      <ReadOperation op={operation("/ads/metrics")} t={t}>{response => {
-        const summary = record(response);
-        const groups = records(record(summary.rewarded).items);
-        const counts = Object.entries(groups.reduce<Record<string,number>>((result,row) => {
-          const status = text(row.status);
-          result[status] = (result[status] ?? 0) + Number(row.count);
-          return result;
-        },{})).map(([label,count]) => ({label,count}));
-        return <>
-          <p>{t("respondingApiVersion")} <strong>{text(record(summary.policy).version) || "—"}</strong></p>
-          <CountChart rows={counts} label="ssvMetrics" t={t}/>
-          <DataTable items={groups} columns={["reward_type","placement","status","count","sc"]} t={t}/>
-          <Metrics rows={["requests","impressions","revenue","ecpm","fillRate","ssvFailures","duplicateCallbacks"].map(label => ({label,value:null}))} t={t}/>
-          <p className="rr-note">{t("ssvLimits")}</p>
-        </>;
-      }}</ReadOperation>
-    </section>}
-    {playerHistoryAllowed && <section className="rr-subpanel">
-      <h3>{t("playerRewardHistory")}</h3>
-      <p className="rr-note">{t("playerRewardHistoryNote")}</p>
-      <ReadOperation op={operation("/players/{id}/{section}")} params={{section:"purchases"}} auto={false} t={key=>t(key === "id" ? "player_id" : key)}>
-        {payload => <DataTable items={records(record(payload).rewarded_ads)}
-          columns={["rewardType","placementId","status","rewardAmount","createdAt","grantedAt"]} t={t}/>}
-      </ReadOperation>
-    </section>}
-  </>;
+    {(editor || active) && history.data !== undefined && <Drawer title={t(editor === "stop" ? "emergencyAdStop" : editor === "edit" ? "editAdPolicy" : "version")}
+      onClose={() => { setEditor(""); setSelected(""); }} t={t}>
+      {editor === "stop" && <p className="rr-load-error" role="note">{t("adStopWarning")}</p>}
+      {editor && !active && <PolicyDraft key={editor} policy={editor === "stop" ? {} : policy} minimum={text(published?.minClientVersion)} t={t}
+        emergency={editor === "stop"} onSaved={choose}/>}
+      {active && <VersionDetail key={selected} row={active} current={data.current_version} t={t} writable={writable}/>}
+    </Drawer>}
+  </div>;
 }

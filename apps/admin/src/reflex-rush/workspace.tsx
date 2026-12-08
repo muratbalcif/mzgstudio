@@ -17,6 +17,7 @@ import { Advertisements } from "./advertisements";
 import { Bots, Matchmaking } from "./competition-ops";
 import { Challenges } from "./managed-challenges";
 import { Economy } from "./economy";
+import { Purchases } from "./purchases";
 import { Notifications } from "./notifications";
 import { reflexRushHref } from "./navigation";
 import "./workspace.css";
@@ -154,7 +155,6 @@ export default function ReflexRushWorkspace({ locale, hash }: { locale: Language
     <section className="panel rr-panel" aria-labelledby="rr-section">
       <div className="rr-heading"><h2 id="rr-section">{sections[section][index]}</h2>{role && <span className="status">{t("role")} · {role}</span>}</div>
       {notices[section] && <p className="rr-note">{t(notices[section])}</p>}
-      {section === "purchases" && <a href="#purchases">{locale === "tr" ? "Studio Satın Almalar" : "Studio Purchases"}</a>}
       {access.isPending && <p role="status">{t("loading")}</p>}
       {access.error && <p role="alert">{errorText(access.error, t)} <Button onClick={() => void access.refetch()}>{t("retry")}</Button></p>}
       {access.data !== undefined && (section === "overview" ?
@@ -166,6 +166,7 @@ export default function ReflexRushWorkspace({ locale, hash }: { locale: Language
         section === "seasons" ? <Seasons t={t} allowed={allowed} exceptional={permissions.includes("seasons.exceptional")}/> :
         section === "ads" ? <Advertisements t={t} allowed={allowed} permissions={permissions}/> :
         section === "economy" ? <Economy t={t} allowed={allowed} permissions={permissions}/> :
+        section === "purchases" ? <Purchases t={t} allowed={allowed} permissions={permissions}/> :
         section === "bots" ? <Bots t={t} allowed={allowed} permissions={permissions}/> :
         section === "matchmaking" ? <Matchmaking t={t} allowed={allowed} permissions={permissions}/> :
         section === "challenges" ? <Challenges t={t} allowed={allowed} permissions={permissions}/> :
