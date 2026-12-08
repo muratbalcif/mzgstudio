@@ -54,7 +54,8 @@ test("player directory filters and sorts server-side and shows progression colum
   await expect.poll(() => reads.some(url => url.pathname === prefix + "/players" &&
     url.searchParams.get("account") === "guest" && url.searchParams.get("sort") === "created_asc")).toBe(true);
   await page.getByRole("button", {name:"Open",exact:true}).click();
-  for (const tab of ["Overview","Inventory","Friends","Duels"]) await expect(page.getByRole("button", {name:tab,exact:true})).toBeVisible();
+  for (const tab of ["Overview","Gameplay","Economy","Social","Activity","Management"]) await expect(page.getByRole("button", {name:tab,exact:true})).toBeVisible();
+  await page.getByRole("button", {name:"Social",exact:true}).click();
   await page.getByRole("button", {name:"Duels",exact:true}).click();
   await expect(page.getByRole("cell", {name:"duel-1"})).toBeVisible();
   await page.getByRole("button", {name:"Back",exact:true}).click();
@@ -69,13 +70,13 @@ test("season_01 loads with countdown and distribution; wizard sends Istanbul tim
   const writes: { path: string; body: unknown }[] = [];
   await mock(page, ["dashboard.read","seasons.read","seasons.write"], reads, writes);
   await page.goto("/#apps/reflex-rush/seasons");
-  await expect(page.getByText(/Ends in \d+d/).first()).toBeVisible();
-  await expect(page.getByText("Participants: 42")).toBeVisible();
-  await expect(page.getByRole("cell", {name:"3600"})).toBeVisible();
+  await expect(page.locator(".rr-season-ends")).toContainText(/Ends in\s*\d+d/);
+  await expect(page.locator(".rr-summary").getByText("42",{exact:true})).toBeVisible();
+  await expect(page.getByRole("cell", {name:/^3[,.]600$/})).toBeVisible();
   expect(writes).toEqual([]);
 
-  await page.getByText("Create draft", {exact:true}).click();
-  const form = page.locator("form.rr-form").first();
+  await page.getByRole("button", {name:"+ Create season"}).click();
+  const form = page.getByRole("dialog").locator("form.rr-form");
   await expect(form.getByRole("button", {name:"Review change",exact:true})).toBeHidden();
   await form.locator("[name=season_number]").fill("2");
   await form.locator("[name=code]").fill("SEASON_02");

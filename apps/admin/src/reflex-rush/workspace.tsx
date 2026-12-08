@@ -10,6 +10,8 @@ import { Analytics } from "./analytics";
 import { Moderation } from "./moderation";
 import { Integrity } from "./integrity";
 import { Players } from "./players";
+import { Ranked } from "./ranked";
+import { MiniGames } from "./minigames";
 import { Seasons } from "./seasons";
 import { Advertisements } from "./advertisements";
 import { Bots, Matchmaking } from "./competition-ops";
@@ -19,13 +21,13 @@ import { reflexRushHref } from "./navigation";
 import "./workspace.css";
 
 const grouped: Partial<Record<Section, string[]>> = {
-  ranked: ["/ranked", "/leaderboards/", "/runs"], minigames: ["/minigames/", "/config/"],
+  ranked: ["/ranked", "/leaderboards/", "/runs"], minigames: ["/config/"],
   challenges: ["/challenges/"], bots: ["/bots"], economy: ["/economy"], purchases: ["/purchases"],
   analytics: ["/dashboard", "/ads/", "/minigames/", "/notifications/metrics"],
   moderation: ["/moderation/"], config: ["/config/"], audit: ["/audit"],
 };
 const notices: Partial<Record<Section, string>> = {
-  duels: "duelsInfo", minigames: "gamesWarning",
+  duels: "duelsInfo",
   economy: "economyInfo", purchases: "purchasesInfo",
 };
 const operationLabels: Record<string, [string, string]> = {
@@ -156,6 +158,10 @@ export default function ReflexRushWorkspace({ locale, hash }: { locale: Language
       {access.error && <p role="alert">{errorText(access.error, t)} <Button onClick={() => void access.refetch()}>{t("retry")}</Button></p>}
       {access.data !== undefined && (section === "overview" ?
 <Overview t={t} index={index}/> : section === "players" ? <Players t={t} allowed={allowed} permissions={permissions}/> :
+        section === "ranked" ? <Ranked t={t} allowed={allowed}/> :
+        section === "minigames" ? <MiniGames t={t} allowed={allowed} initialTab={destination === "draft" ? "configuration" : undefined} configuration={
+          <Operations key={"minigames/"+destination} section="minigames" t={t} title={title} allowed={allowed} permissions={permissions}
+            initialOperation={destination==="draft" ? "POST/config/{domain}/drafts" : ""}/>}/> :
         section === "seasons" ? <Seasons t={t} allowed={allowed} exceptional={permissions.includes("seasons.exceptional")}/> :
         section === "ads" ? <Advertisements t={t} allowed={allowed} permissions={permissions}/> :
         section === "bots" ? <Bots t={t} allowed={allowed} permissions={permissions}/> :
@@ -168,7 +174,7 @@ export default function ReflexRushWorkspace({ locale, hash }: { locale: Language
         section === "duels" ? <ReadOperation op={operation("/dashboard")} t={t}>{data =>
           <Display value={record(record(data).games).active_duels} t={t}/>}</ReadOperation> :
         <Operations key={section+"/"+destination} section={section} t={t} title={title} allowed={allowed} permissions={permissions}
-          initialOperation={section==="minigames" && destination==="draft" ? "POST/config/{domain}/drafts" : ""}/>)}
+          />)}
     </section>
   </div>;
 }

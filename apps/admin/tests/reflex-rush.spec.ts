@@ -33,7 +33,7 @@ test("loads real-route season data and honest metrics without automatic writes",
   await page.getByRole("link", {name:"Seasons",exact:true}).click();
   await expect(page.getByRole("heading", {name:"Current season"})).toBeVisible();
   await expect(page.getByRole("cell", {name:"season_01"})).toBeVisible();
-  await expect(page.getByText("Create draft", {exact:true})).toHaveCount(0);
+  await expect(page.getByText(/Create season/)).toHaveCount(0);
   await page.getByRole("button", {name:"Open",exact:true}).first().click();
   await expect(page.getByRole("heading", {name:/season_01/})).toBeVisible();
   await page.getByRole("link", {name:"Bots",exact:true}).click();
@@ -72,8 +72,8 @@ test("searches players and preserves idempotency on a confirmed SC retry", async
   await expect(page.getByRole("cell", {name:/^neon/})).toBeVisible();
   expect(query).toBe(player.public_code);
   await page.getByRole("button", {name:"Open",exact:true}).click();
-  await page.getByRole("button", {name:"Operations",exact:true}).click();
-  await page.getByText("Grant or correct SC", {exact:true}).click();
+  await page.getByText("Actions",{exact:true}).click();
+  await page.getByRole("menuitem",{name:"Grant or correct SC"}).click();
   await page.getByLabel("Type", {exact:true}).selectOption("GRANT");
   await page.getByLabel("Amount", {exact:true}).fill("25");
   await page.getByLabel("Audit reason", {exact:true}).fill("Support ticket 100");

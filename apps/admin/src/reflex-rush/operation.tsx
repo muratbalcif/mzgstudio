@@ -189,8 +189,8 @@ export function ReadOperation({ op, t, params = {}, fixedQuery = {}, auto = true
   </>;
 }
 
-export function MutationForm({ op, title, t, params = {}, defaults, override, expected, extraFields, domains, onSuccess, beforeConfirm }: {
-  op: Operation; title: string; t: Localize; params?: Record<string, string>; defaults?: Data;
+export function MutationForm({ op, title, t, open, params = {}, defaults, override, expected, extraFields, domains, onSuccess, beforeConfirm }: {
+  op: Operation; title: string; t: Localize; open?: boolean; params?: Record<string, string>; defaults?: Data;
   override?: Record<string, Field>; expected?: string; domains?: string[];
   extraFields?: { render: ReactNode; parse: (form: FormData) => Data };
   onSuccess?: (data: unknown) => void; beforeConfirm?: () => boolean;
@@ -234,7 +234,7 @@ export function MutationForm({ op, title, t, params = {}, defaults, override, ex
     }
   }
 
-  return <details className="rr-command"><summary>{title}</summary>
+  return <details className="rr-command" open={open}><summary>{title}</summary>
     <form className="rr-form" onSubmit={prepare} onChange={() => setPrepared(undefined)}>
       <fieldset disabled={mutation.isPending}>
         <div className="form-grid">
