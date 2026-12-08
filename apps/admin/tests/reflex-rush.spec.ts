@@ -40,7 +40,9 @@ test("loads real-route season data and honest metrics without automatic writes",
   await expect(page.getByText(/Synthetic accounts are separate/)).toBeVisible();
   await expect(page.getByText("Create policy draft",{exact:true})).toHaveCount(0);
   await page.getByRole("link", {name:"Mini Games",exact:true}).click();
-  await expect(page.getByText(/does not yet consume remote/)).toBeVisible();
+  await expect(page).toHaveURL(/minigames/);
+  // The client does consume remote mini-game config (OS-43D); the old hardcoded warning must not return.
+  await expect(page.getByText(/does not yet consume remote/)).toHaveCount(0);
   if (isMobile) await expect(page.getByRole("link", {name:"Audit Logs"})).toBeVisible();
   expect(writes).toEqual([]);
 });

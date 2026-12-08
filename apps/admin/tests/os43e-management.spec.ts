@@ -48,6 +48,7 @@ test("ad emergency stop uses a validated draft and explicit publish",async({page
   await page.goto("/#apps/reflex-rush/ads");
   await expect(page.getByText("Device-applied version",{exact:true})).toBeVisible();
   await expect(page.getByText("Impressions",{exact:true})).toBeVisible();
+  await page.getByRole("button",{name:"Emergency ad stop"}).first().click();
   await page.getByText("Prepare emergency ad stop",{exact:true}).click();
   await page.getByRole("textbox",{name:"note",exact:true}).fill("Incident fixture");
   await confirm(page);
@@ -55,12 +56,13 @@ test("ad emergency stop uses a validated draft and explicit publish",async({page
   expect(writes).toHaveLength(1);
   expect(writes[0].body).toMatchObject({payload:{banner_enabled:false,interstitial_enabled:false,placements:[],
     rewarded_daily_limits:{shop_bonus:0,daily_bonus:0}}});
-  await page.getByText("Prepare emergency ad stop",{exact:true}).click();
   await page.getByText("Publish validated policy",{exact:true}).click();
   await page.locator("details[open]").getByRole("textbox",{name:"Audit reason",exact:true}).fill("Fixture stop");
   await confirm(page);
   await expect(page.getByRole("heading",{name:/Version 3/})).toBeVisible();
   await expect.poll(()=>published).toBe(true);
+  await page.getByRole("dialog").getByRole("button",{name:"Close"}).click();
+  await page.locator(".rr-tabs").getByRole("button",{name:"Version history"}).click();
   const previous = page.getByRole("row").filter({has:page.getByRole("cell",{name:"2",exact:true})});
   await previous.getByRole("button",{name:"Open",exact:true}).click();
   await page.getByText("Restore this policy as a new version",{exact:true}).click();
@@ -110,7 +112,7 @@ test("analytics-only readers cannot mutate ad policy or campaigns",async({page})
   await expect(page.getByText("Effective API version")).toBeVisible();
   await expect(page.getByText("Create ad policy draft",{exact:true})).toHaveCount(0);
   await page.getByRole("link",{name:"Notifications",exact:true}).click();
-  await expect(page.getByRole("heading",{name:"Notification analytics"})).toBeVisible();
+  await expect(page.getByRole("heading",{name:"Delivery statuses"})).toBeVisible();
   await expect(page.getByRole("button",{name:"Campaigns",exact:true})).toHaveCount(0);
   await expect(page.getByText("Stop push notifications",{exact:true})).toHaveCount(0);
 });
@@ -124,7 +126,8 @@ test("campaign wizard sends only supported audience fields and rejects arbitrary
   });
   await page.goto("/#apps/reflex-rush/notifications");
   await page.getByRole("button",{name:"Campaigns",exact:true}).click();
-  await page.getByText("Create campaign draft",{exact:true}).click();
+  await page.getByRole("button",{name:"Create campaign draft"}).click();
+  await page.getByRole("dialog").locator("summary").filter({hasText:"Create campaign draft"}).click();
   const wizard = page.locator("details[open]");
   await wizard.getByRole("textbox",{name:"Campaign name",exact:true}).fill("QA");
   await wizard.getByRole("textbox",{name:"English title",exact:true}).fill("Hello");

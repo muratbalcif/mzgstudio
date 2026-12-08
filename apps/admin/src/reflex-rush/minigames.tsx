@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { BarChart3, Flag, Gamepad2, History, Link2Off, Play, RefreshCw, Settings, Target, TriangleAlert, Zap } from "lucide-react";
+import { BarChart3, BookOpen, Dumbbell, Flag, Gamepad2, History, Play, RefreshCw, Settings, Smartphone, Target, Zap } from "lucide-react";
 import { Button } from "@mzg/ui";
 import type { Operation } from "@mzg/shared/reflex-rush";
 import { call, record, records, text, type Data } from "./client";
@@ -11,13 +11,13 @@ const ranges = [1, 7, 30];
 const percent = (value: unknown) => typeof value === "number" ? `${(value * 100).toFixed(1)}%` : null;
 const when = (value: unknown) => value ? istanbulInput(value).replace("T", " ") : null;
 
-// The Godot client has no display names for mini-games, so the key is title-cased unless a label exists.
-const gameName = (id: string, t: Localize) => {
-  const label = t(id);
-  return label === id.replaceAll("_", " ") ? label.replace(/\b\w/g, letter => letter.toUpperCase()) : label;
-};
+// Names come from the backend catalog; older backends send none, so the key is title-cased.
+const gameName = (game: { id: string; name?: Data }, t: Localize) =>
+  text(game.name?.[t("nameLocale")]) || game.id.replaceAll("_", " ").replace(/\b\w/g, letter => letter.toUpperCase());
 
-type Game = { id: string; category: string; entry: Data; enabled: boolean; min: number; max: number };
+type Game = { id: string; name?: Data; category: string; entry: Data; enabled: boolean; min: number; max: number;
+  weight: number; modes: string[]; durations: number[]; overridden: boolean };
+const list = (value: unknown, fallback: unknown[]) => (Array.isArray(value) ? value : fallback).map(item => item as never);
 
 /** Registered games from the backend catalog, merged with the published per-game overrides. */
 function catalog(history: unknown): { games: Game[]; published?: Data; legacy: boolean } {
@@ -30,8 +30,13 @@ function catalog(history: unknown): { games: Game[]; published?: Data; legacy: b
   const games = source.map(row => {
     const id = text(row.id);
     const entry = record(overrides[id]);
-    return { id, category: text(row.category), entry, enabled: entry.enabled !== false && entry.weight !== 0,
-      min: Number(entry.min_difficulty ?? 1), max: Number(entry.max_difficulty ?? 10) };
+    // Current backends send the merged values; for older ones, merge the published entry here.
+    const merged = row.name ? row : entry;
+    return { id, name: row.name ? record(row.name) : undefined, category: text(row.category), entry,
+      enabled: row.name ? row.enabled === true : entry.enabled !== false && entry.weight !== 0,
+      min: Number(merged.min_difficulty ?? 1), max: Number(merged.max_difficulty ?? 10),
+      weight: Number(merged.weight ?? 100), modes: list(merged.modes, []), durations: list(merged.round_durations_ms, []),
+      overridden: row.name ? row.overridden === true : Object.keys(entry).length > 0 };
   });
   return { games, published, legacy: !registered.length };
 }
@@ -113,26 +118,31 @@ function Catalog({ t, history, onConfigure }: { t: Localize; history: History; o
         {onConfigure && <Button className="primary" onClick={onConfigure}><Settings size={16} aria-hidden="true"/> {t("editConfiguration")}</Button>}</div>
       {legacy && <p className="rr-note" role="status">{t("catalogLegacyBackend")}</p>}
       {!shown.length ? <p className="empty">{t("noResults")}</p> : <div className="table-scroll"><table className="rr-wide"><thead><tr>
-        <th scope="col">#</th>{["game", "category", "difficulty", "status", "lastUpdated", "actions"].map(key => <th key={key} scope="col">{t(key)}</th>)}
+        <th scope="col">#</th>{["game", "category", "difficulty", "weight", "status", "lastUpdated", "actions"].map(key => <th key={key} scope="col">{t(key)}</th>)}
       </tr></thead><tbody>{shown.map((game, index) => <tr key={game.id}>
         <td>{index + 1}</td>
         <td><span className="rr-game"><span className="rr-kpi-icon" aria-hidden="true"><Gamepad2 size={16}/></span>
-          <span><strong>{gameName(game.id, t)}</strong><small>{game.id}</small></span></span></td>
+          <span><strong>{gameName(game, t)}</strong><small>{game.id}</small></span></span></td>
         <td>{game.category ? <span className={"rr-badge rr-cat rr-cat-" + game.category}>{t(game.category)}</span> : "—"}</td>
         <td><Difficulty min={game.min} max={game.max} t={t}/></td>
+        <td>{game.weight}</td>
         <td><Status value={game.enabled ? "ACTIVE" : "INACTIVE"} t={t}/></td>
-        <td>{Object.keys(game.entry).length ? when(published?.publishedAt) ?? "—" : t("defaultConfig")}</td>
+        <td>{game.overridden ? when(published?.publishedAt) ?? "—" : t("defaultConfig")}</td>
         <td><Button onClick={() => setOpen(game)}>{t("details")}</Button></td>
       </tr>)}</tbody></table></div>}
     </section>
-    {open && <Drawer title={gameName(open.id, t)} onClose={() => setOpen(undefined)} t={t}>
+    {open && <Drawer title={gameName(open, t)} onClose={() => setOpen(undefined)} t={t}>
       <dl className="rr-rows">
         <div><dt>{t("gameId")}</dt><dd><code>{open.id}</code></dd></div>
         <div><dt>{t("category")}</dt><dd>{open.category ? t(open.category) : "—"}</dd></div>
         <div><dt>{t("status")}</dt><dd><Status value={open.enabled ? "ACTIVE" : "INACTIVE"} t={t}/></dd></div>
         <div><dt>{t("difficulty")}</dt><dd><Difficulty min={open.min} max={open.max} t={t}/></dd></div>
+        <div><dt>{t("weight")}</dt><dd>{open.weight}</dd></div>
+        <div><dt>{t("modes")}</dt><dd>{open.modes.length ? open.modes.map(mode => t(mode)).join(", ") : "—"}</dd></div>
+        <div><dt>{t("timing")}</dt><dd>{open.durations.length ? open.durations.map(ms => `${ms / 1000} s`).join(", ") : "—"}</dd></div>
+        <div><dt>{t("source")}</dt><dd>{t(open.overridden ? "publishedOverride" : "defaultConfig")}</dd></div>
       </dl>
-      <h4>{t("performance")}</h4>
+      <h4>{t("verifiedCompetitive")}</h4>
       {measured ? <dl className="rr-rows">
         <div><dt>{t("times_played")}</dt><dd>{text(measured.times_played)}</dd></div>
         <div><dt>{t("correct_rate")}</dt><dd>{percent(measured.correct_rate) ?? "—"}</dd></div>
@@ -140,27 +150,51 @@ function Catalog({ t, history, onConfigure }: { t: Localize; history: History; o
         <div><dt>{t("average_reaction_ms")}</dt><dd>{text(measured.average_reaction_ms) || "—"}</dd></div>
       </dl> : <p className="empty">{t("noVerifiedPlays")}</p>}
       <details className="rr-card"><summary>{t("technical")}</summary>
-        {Object.keys(open.entry).length ? <Display value={open.entry} t={t}/> : <p className="empty">{t("defaultConfig")}</p>}</details>
+        {open.overridden ? <Display value={open.entry} t={t}/> : <p className="empty">{t("defaultConfig")}</p>}</details>
     </Drawer>}
   </>;
 }
 
-function Performance({ t }: { t: Localize }) {
+/** Casual telemetry (consented clients) and server-verified competitive rounds, never summed together. */
+function Performance({ t, names, casualAllowed }: { t: Localize; names: Record<string, Data>; casualAllowed: boolean }) {
   const [days, setDays] = useState(7);
   const [search, setSearch] = useState("");
   const metrics = useMetrics(days);
+  const [to] = useState(() => new Date().toISOString());
+  const from = new Date(Date.parse(to) - days * 86_400_000).toISOString();
+  const casual = useQuery({queryKey: ["rr", "/analytics/minigames", days], enabled: casualAllowed,
+    queryFn: () => call(`/analytics/minigames?from=${from}&to=${to}`)});
   const sum = totals(metrics.data);
+  const name = (id: unknown) => gameName({id: text(id), name: names[text(id)]}, t);
+  const casualRows = records(record(casual.data).items).filter(row => matches(text(row.game), search, t));
+  const total = (key: string) => casual.data === undefined ? null : casualRows.reduce((n, row) => n + Number(row[key] ?? 0), 0);
+  const casualPlays = total("casual_plays");
   return <>
-    <Filters {...{search, setSearch, days, setDays, t}} onRefresh={() => void metrics.refetch()}/>
-    {metrics.error ? <LoadError error={metrics.error} title="metricsUnavailable" onRetry={() => void metrics.refetch()} t={t}/> :
-      metrics.isPending ? <Skeleton rows={4}/> : <>
-        <p className="rr-note">{t("source")}: {text(record(metrics.data).source)}</p>
-        <section className="rr-card"><DataTable t={t} columns={["game", "times_played", "selection_frequency", "correct_rate", "timeout_rate", "average_reaction_ms"]}
-          items={sum.items.filter(row => matches(text(row.id), search, t)).map(row => ({...row, game: gameName(text(row.id), t),
-            selection_frequency: percent(row.selection_frequency), correct_rate: percent(row.correct_rate), timeout_rate: percent(row.timeout_rate)}))}/></section>
-        {sum.unavailable.length > 0 && <details className="rr-card"><summary>{t("unavailableMetrics")} ({sum.unavailable.length})</summary>
-          <p className="rr-chips">{sum.unavailable.map(key => <span key={key} className="rr-badge">{t(key)}</span>)}</p></details>}
-      </>}
+    <Filters {...{search, setSearch, days, setDays, t}} onRefresh={() => { void metrics.refetch(); void casual.refetch(); }}/>
+    {casualAllowed && <section className="rr-card"><h3>{t("casualTelemetry")}</h3><p className="rr-note">{t("casualSource")}</p>
+      {casual.error ? <LoadError error={casual.error} title="metricsUnavailable" onRetry={() => void casual.refetch()} t={t}/> :
+        casual.isPending ? <Skeleton rows={3}/> : <>
+          <KpiRow>
+            <Kpi icon={Play} label="playCount" value={casualPlays} t={t}/>
+            <Kpi icon={Target} label="successRate" value={casualPlays ? percent(Number(total("casual_successes")) / casualPlays) : null} t={t}/>
+            <Kpi icon={Flag} label="abandonmentRate" value={casualPlays ? percent(Number(total("casual_abandoned")) / casualPlays) : null} t={t}/>
+            <Kpi icon={BookOpen} label="tutorialUsage" value={total("tutorials")} t={t}/>
+            <Kpi icon={Dumbbell} label="practicePlays" value={total("practice_plays")} t={t}/>
+          </KpiRow>
+          <DataTable t={t} columns={["game", "casual_plays", "casual_success_rate", "casual_abandonment_rate", "casual_p50", "tutorials", "hints", "practice_plays"]}
+            items={casualRows.map(row => ({...row, game: name(row.game), casual_success_rate: percent(row.casual_success_rate),
+              casual_abandonment_rate: percent(row.casual_abandonment_rate), casual_p50: typeof row.casual_p50 === "number" ? Math.round(row.casual_p50) : null}))}/>
+        </>}
+    </section>}
+    <section className="rr-card"><h3>{t("verifiedCompetitive")}</h3>
+      {metrics.error ? <LoadError error={metrics.error} title="metricsUnavailable" onRetry={() => void metrics.refetch()} t={t}/> :
+        metrics.isPending ? <Skeleton rows={4}/> : <>
+          <p className="rr-note">{t("source")}: {text(record(metrics.data).source)}</p>
+          <DataTable t={t} columns={["game", "times_played", "selection_frequency", "correct_rate", "timeout_rate", "average_reaction_ms"]}
+            items={sum.items.filter(row => matches(text(row.id), search, t)).map(row => ({...row, game: name(row.id),
+              selection_frequency: percent(row.selection_frequency), correct_rate: percent(row.correct_rate), timeout_rate: percent(row.timeout_rate)}))}/>
+        </>}
+    </section>
   </>;
 }
 
@@ -174,23 +208,59 @@ function VersionHistory({ t, history }: { t: Localize; history: History }) {
         createdAt: when(row.createdAt), publishedAt: when(row.publishedAt)}))}/></section>;
 }
 
+const semver = (value: string) => value.split(".").map(Number);
+const atLeast = (version: string, minimum: string) => {
+  const [a, b] = [semver(version), semver(minimum)];
+  for (let index = 0; index < 3; index++) if (a[index] !== b[index]) return a[index] > b[index];
+  return true;
+};
+
+/** Published version, versions clients report applying, and app-version compatibility, all measured; nothing assumed. */
+function SyncBanner({ t, history }: { t: Localize; history: History }) {
+  const data = record(history.data);
+  const sync = data.client_sync === undefined ? undefined : record(data.client_sync);
+  const published = records(data.items).find(row => row.status === "PUBLISHED");
+  const minimum = text(published?.minClientVersion);
+  const applied = records(sync?.applied_versions);
+  const apps = records(sync?.app_versions);
+  const current = Number(data.current_version ?? 0);
+  const onCurrent = applied.filter(row => Number(row.version) === current).reduce((n, row) => n + Number(row.players), 0);
+  const reporting = apps.reduce((n, row) => n + Number(row.reporting), 0);
+  const incompatible = minimum ? apps.filter(row => !atLeast(text(row.app_version), minimum)).reduce((n, row) => n + Number(row.players), 0) : 0;
+  if (history.isPending) return <Skeleton rows={1}/>;
+  return <div className="rr-banners">
+    <section className="rr-banner" aria-label={t("clientSync")}>
+      <RefreshCw size={22} aria-hidden="true"/>
+      <div><strong>{t("clientSync")}</strong>
+        {sync ? <p>{t("publishedVersion")}: v{current} · {t("appliedByPlayers").replace("{n}", String(onCurrent)).replace("{total}", String(reporting))}
+          · {t("lastSync")}: {when(sync.last_sync_at) ?? t("noReports")}</p> : <p>{t("syncNotReported")}</p>}</div>
+      {sync && <Status value={!reporting ? "NO_DATA" : onCurrent === reporting ? "IN_SYNC" : "PARTIAL"} t={t}/>}
+    </section>
+    <section className="rr-banner" aria-label={t("clientCompatibility")}>
+      <Smartphone size={22} aria-hidden="true"/>
+      <div><strong>{t("clientCompatibility")}</strong>
+        <p>{t("min_client_version")}: {minimum || t("none")}{sync && apps.length > 0 && <> · {apps.slice(0, 3).map(row =>
+          `${text(row.platform)} ${text(row.app_version)} (${text(row.players)})`).join(", ")}</>}</p></div>
+      {sync && minimum && <Status value={incompatible ? "OUTDATED_CLIENTS" : "COMPATIBLE"} t={t}/>}
+    </section>
+    {applied.length > 1 && <details className="rr-card"><summary>{t("appliedVersions")}</summary>
+      <DataTable t={t} columns={["version", "players", "runs", "last_seen"]} items={applied.map(row => ({...row, last_seen: when(row.last_seen)}))}/></details>}
+  </div>;
+}
+
 export function MiniGames({ t, allowed, configuration, initialTab }: { t: Localize; allowed: (op: Operation) => boolean; configuration: ReactNode; initialTab?: string }) {
   const tabs = ([["catalog", Gamepad2, "/config/{domain}"], ["performance", BarChart3, "/minigames/metrics"], ["configuration", Settings, "/config/{domain}"],
     ["versionHistory", History, "/config/{domain}"]] as const).filter(([, , path]) => allowed(operation(path)));
   const [tab, setTab] = useState<string>(tabs.some(([key]) => key === initialTab) ? initialTab! : tabs[0]?.[0] ?? "");
-  const history = useHistory(tab === "catalog" || tab === "versionHistory");
+  const readable = allowed(operation("/config/{domain}"));
+  const history = useHistory(readable);
+  const names = Object.fromEntries(records(record(history.data).catalog).map(row => [text(row.id), record(row.name)]));
   return <div className="rr-overview">
-    <div className="rr-banners">
-      <section className="rr-banner rr-banner-warn" aria-label={t("clientCompatibility")}>
-        <TriangleAlert size={22} aria-hidden="true"/><div><strong>{t("clientCompatibility")}</strong><p>{t("gamesWarning")}</p></div></section>
-      <section className="rr-banner" aria-label={t("clientSync")}>
-        <Link2Off size={22} aria-hidden="true"/><div><strong>{t("clientSync")}</strong><p>{t("lastSync")}: —</p></div>
-        <span className="rr-badge rr-status-finalizing">{t("notSupported")}</span></section>
-    </div>
+    {readable && !history.error && <SyncBanner t={t} history={history}/>}
     {!tabs.length ? <p>{t("noAccess")}</p> : <>
       <Tabs label="minigames" tabs={tabs.map(([key, icon]) => [key, icon])} value={tab} onChange={setTab} t={t}/>
       {tab === "catalog" && <Catalog t={t} history={history} onConfigure={tabs.some(([key]) => key === "configuration") ? () => setTab("configuration") : undefined}/>}
-      {tab === "performance" && <Performance t={t}/>}
+      {tab === "performance" && <Performance t={t} names={names} casualAllowed={allowed(operation("/analytics/minigames"))}/>}
       {tab === "configuration" && configuration}
       {tab === "versionHistory" && <VersionHistory t={t} history={history}/>}
     </>}

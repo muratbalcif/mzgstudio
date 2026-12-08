@@ -231,3 +231,52 @@ details.rr-card summary { cursor: pointer; font-weight: 600; }
 .rr-policy { list-style: none; margin: 0; padding: 0; }
 .rr-policy li { display: grid; grid-template-columns: auto 1fr auto; gap: .6rem; align-items: center; padding: .5rem 0; border-bottom: 1px solid #293858; }
 @media (max-width: 40rem) { .rr-load-error { flex-direction: column; align-items: stretch; } }
+
+/* Economy */
+.rr-stack { display: grid; gap: .75rem; align-content: start; }
+.rr-block { display: grid; gap: .5rem; }
+.rr-block > header { display: flex; gap: .6rem; align-items: center; }
+.rr-block > header h3 { margin: 0; }
+.rr-block > header p { margin: .1rem 0 0; }
+.rr-block > header > .rr-badge { margin-inline-start: auto; white-space: nowrap; }
+.rr-managed { background: #1b2640; color: #b4bdd0; border: 1px solid #36466a; }
+.rr-badge svg { vertical-align: -2px; }
+.rr-compact { width: 100%; border-collapse: collapse; }
+.rr-compact th, .rr-compact td { padding: .4rem .5rem; text-align: start; border-bottom: 1px solid #293858; }
+.rr-compact svg { vertical-align: -3px; }
+.rr-pairs { display: grid; margin: 0; }
+.rr-pairs > div { display: flex; justify-content: space-between; gap: 1rem; padding: .4rem .25rem; border-bottom: 1px solid #293858; }
+.rr-pairs dd { margin: 0; font-weight: 600; text-align: end; }
+.rr-league-icon { color: #888; } .rr-league-icon.rr-league-bronze { color: #b87333; } .rr-league-icon.rr-league-silver { color: #c0c6d0; }
+.rr-league-icon.rr-league-gold { color: #e6b422; } .rr-league-icon.rr-league-platinum { color: #4fd1c5; } .rr-league-icon.rr-league-diamond { color: #60a5fa; }
+.rr-league-icon.rr-league-master { color: #a78bfa; } .rr-league-icon.rr-league-legend { color: #f472b6; }
+svg.rr-league-icon { background: none; width: 1rem; height: 1rem; vertical-align: -3px; }
+.rr-rarity-common { background: #2a3145; color: #c7cede; } .rr-rarity-rare { background: #1d3557; color: #93c5fd; }
+.rr-rarity-epic { background: #2d2363; color: #c4b5fd; } .rr-rarity-legendary { background: #4a3517; color: #fbbf24; }
+.rr-positive { color: #4ade80; } .rr-negative { color: #f87171; }
+.rr-status-server_confirmed { background: #0f2e1d; color: #4ade80; }
+
+/* Purchases and Advertisements */
+.rr-card-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.rr-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.rr-list li { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.rr-filter-row .rr-search { display: flex; align-items: center; gap: 6px; flex: 1; grid-column: auto; }
+.rr-filter-row .rr-search input { flex: 1; min-width: 0; }
+.rr-link { display: inline-flex; align-items: center; gap: 4px; }
+
+/* Analytics dashboard */
+.rr-subtabs { gap: .35rem; }
+.rr-subtabs button { padding: .25rem .6rem; font-size: .85rem; }
+.rr-analytics-bar label { display: flex; align-items: center; gap: .35rem; }
+.rr-analytics-bar input[type="date"] { flex: 0 0 auto; }
+
+/* Moderation empty state */
+.rr-empty { display: grid; justify-items: center; gap: .5rem; padding: 2.5rem 1rem; text-align: center; color: var(--muted, #a8b0d0); }
+.rr-empty strong { font-size: 1.1rem; color: inherit; }
+.rr-empty p { margin: 0; }
+
+/* Sidebar icons and integrity header */
+.rr-nav-group a { display: flex; align-items: center; gap: .6rem; }
+.rr-nav-group a svg { flex: none; opacity: .85; }
+.rr-head-row { justify-content: space-between; }
+.rr-head-row .rr-note { margin: 0; flex: 1 1 18rem; }

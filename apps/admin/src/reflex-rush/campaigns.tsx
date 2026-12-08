@@ -1,5 +1,7 @@
 import { useState } from "react";
+import { Plus } from "lucide-react";
 import { Button } from "@mzg/ui";
+import { Drawer } from "./kit";
 import { schemas } from "@mzg/shared/reflex-rush";
 import { record, records, text, type Data } from "./client";
 import { canRead, QueryState, useResource, type ManagementProps } from "./management";
@@ -134,14 +136,17 @@ export function Campaigns(props: ManagementProps) {
   const [status,setStatus] = useState("");
   const [name,setName] = useState("");
   const [selected,setSelected] = useState("");
+  const [creating,setCreating] = useState(false);
   if (!mayList) return <p>{t("noAccess")}</p>;
   const rows = records(list.data);
   const campaign = rows.find(row=>row.id === selected);
   return <>
-    {mayCreate && <Wizard t={t} onSaved={value=>setSelected(text(record(value).id))}/>}
-    <div className="toolbar"><h3>{t("campaignHistory")}</h3>
+    <div className="toolbar rr-toolbar-split"><h3>{t("campaignHistory")}</h3>
       <Button disabled={list.isFetching} onClick={()=>void list.refetch()}>{t("refreshData")}</Button>
+      {mayCreate && <Button className="primary" onClick={()=>setCreating(true)}><Plus size={16} aria-hidden="true"/> {t("createCampaign")}</Button>}
     </div>
+    {creating && <Drawer title={t("createCampaign")} onClose={()=>setCreating(false)} t={t}>
+      <Wizard t={t} onSaved={value=>{setCreating(false);setSelected(text(record(value).id));}}/></Drawer>}
     <div className="toolbar">
       <label>{t("campaignName")} <input value={name} onChange={event=>setName(event.target.value)}/></label>
       <label>{t("status")} <select value={status} onChange={event=>setStatus(event.target.value)}>

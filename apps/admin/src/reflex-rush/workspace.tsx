@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { BarChart3, Bell, Bot, CalendarRange, Coins, Cpu, LayoutGrid, Megaphone, Puzzle, ScrollText, Settings, ShieldAlert, ShieldCheck, ShoppingBag, Swords, Target, Trophy, Users, type LucideIcon } from "lucide-react";
 import { Button } from "@mzg/ui";
 import { operations, type Operation } from "@mzg/shared/reflex-rush";
 import type { Language } from "../strings";
@@ -16,6 +17,9 @@ import { Seasons } from "./seasons";
 import { Advertisements } from "./advertisements";
 import { Bots, Matchmaking } from "./competition-ops";
 import { Challenges } from "./managed-challenges";
+import { Economy } from "./economy";
+import { Purchases } from "./purchases";
+import { AuditLogs } from "./audit";
 import { Notifications } from "./notifications";
 import { reflexRushHref } from "./navigation";
 import "./workspace.css";
@@ -94,6 +98,12 @@ const navGroups: [[string, string], Section[]][] = [
   [["Business", "İş"], ["economy", "purchases", "ads"]],
   [["Operations", "Operasyon"], ["notifications", "analytics", "moderation", "integrity", "config", "audit"]],
 ];
+const navIcons: Record<Section, LucideIcon> = {
+  overview: LayoutGrid, players: Users, seasons: CalendarRange, ranked: Trophy, duels: Swords,
+  minigames: Puzzle, matchmaking: Bot, challenges: Target, bots: Cpu,
+  economy: Coins, purchases: ShoppingBag, ads: Megaphone,
+  notifications: Bell, analytics: BarChart3, moderation: ShieldAlert, integrity: ShieldCheck, config: Settings, audit: ScrollText,
+};
 const ranges = [1, 7, 30, 90];
 
 function Overview({ t, index }: { t: Localize; index: number }) {
@@ -147,13 +157,13 @@ export default function ReflexRushWorkspace({ locale, hash }: { locale: Language
     <aside className="rr-sidebar" aria-label="Reflex Rush">
       <strong className="rr-brand"><span aria-hidden="true">◆</span>Reflex Rush</strong>
       <nav>{navGroups.map(([group, keys]) => <div key={group[0]} className="rr-nav-group"><small>{group[index]}</small>
-        {keys.map(key => <a key={key} aria-current={section === key ? "page" : undefined} href={reflexRushHref(key)}>{sections[key][index]}</a>)}
+        {keys.map(key => { const Icon = navIcons[key]; return <a key={key} aria-current={section === key ? "page" : undefined} href={reflexRushHref(key)}>
+          <Icon size={18} aria-hidden="true"/>{sections[key][index]}</a>; })}
       </div>)}</nav>
     </aside>
     <section className="panel rr-panel" aria-labelledby="rr-section">
       <div className="rr-heading"><h2 id="rr-section">{sections[section][index]}</h2>{role && <span className="status">{t("role")} · {role}</span>}</div>
       {notices[section] && <p className="rr-note">{t(notices[section])}</p>}
-      {section === "purchases" && <a href="#purchases">{locale === "tr" ? "Studio Satın Almalar" : "Studio Purchases"}</a>}
       {access.isPending && <p role="status">{t("loading")}</p>}
       {access.error && <p role="alert">{errorText(access.error, t)} <Button onClick={() => void access.refetch()}>{t("retry")}</Button></p>}
       {access.data !== undefined && (section === "overview" ?
@@ -164,6 +174,9 @@ export default function ReflexRushWorkspace({ locale, hash }: { locale: Language
             initialOperation={destination==="draft" ? "POST/config/{domain}/drafts" : ""}/>}/> :
         section === "seasons" ? <Seasons t={t} allowed={allowed} exceptional={permissions.includes("seasons.exceptional")}/> :
         section === "ads" ? <Advertisements t={t} allowed={allowed} permissions={permissions}/> :
+        section === "economy" ? <Economy t={t} allowed={allowed} permissions={permissions}/> :
+        section === "audit" ? <AuditLogs t={t} allowed={allowed} permissions={permissions}/> :
+        section === "purchases" ? <Purchases t={t} allowed={allowed} permissions={permissions}/> :
         section === "bots" ? <Bots t={t} allowed={allowed} permissions={permissions}/> :
         section === "matchmaking" ? <Matchmaking t={t} allowed={allowed} permissions={permissions}/> :
         section === "challenges" ? <Challenges t={t} allowed={allowed} permissions={permissions}/> :
