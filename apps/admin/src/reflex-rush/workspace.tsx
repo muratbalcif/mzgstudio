@@ -16,6 +16,7 @@ import { Seasons } from "./seasons";
 import { Advertisements } from "./advertisements";
 import { Bots, Matchmaking } from "./competition-ops";
 import { Challenges } from "./managed-challenges";
+import { Economy } from "./economy";
 import { Notifications } from "./notifications";
 import { reflexRushHref } from "./navigation";
 import "./workspace.css";
@@ -164,6 +165,7 @@ export default function ReflexRushWorkspace({ locale, hash }: { locale: Language
             initialOperation={destination==="draft" ? "POST/config/{domain}/drafts" : ""}/>}/> :
         section === "seasons" ? <Seasons t={t} allowed={allowed} exceptional={permissions.includes("seasons.exceptional")}/> :
         section === "ads" ? <Advertisements t={t} allowed={allowed} permissions={permissions}/> :
+        section === "economy" ? <Economy t={t} allowed={allowed} permissions={permissions}/> :
         section === "bots" ? <Bots t={t} allowed={allowed} permissions={permissions}/> :
         section === "matchmaking" ? <Matchmaking t={t} allowed={allowed} permissions={permissions}/> :
         section === "challenges" ? <Challenges t={t} allowed={allowed} permissions={permissions}/> :
