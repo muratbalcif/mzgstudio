@@ -280,3 +280,18 @@ svg.rr-league-icon { background: none; width: 1rem; height: 1rem; vertical-align
 .rr-nav-group a svg { flex: none; opacity: .85; }
 .rr-head-row { justify-content: space-between; }
 .rr-head-row .rr-note { margin: 0; flex: 1 1 18rem; }
+
+/* OS-45 Support Tickets */
+.rr-status-open { background: #1e2a4a; color: #93c5fd; }
+.rr-status-in_progress { background: #3a2a12; color: #fbbf24; }
+.rr-status-waiting_for_user { background: #2a2440; color: #c7b5ff; }
+.rr-status-resolved { background: #0f2e1d; color: #4ade80; }
+.rr-status-closed { background: #1f2533; color: #a3abc4; }
+.rr-conversation { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; max-height: 420px; overflow-y: auto; }
+.rr-msg { border-radius: 10px; padding: 8px 12px; border: 1px solid #2a3145; max-width: 92%; }
+.rr-msg p { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.rr-msg small { color: #a3abc4; }
+.rr-msg-player { background: #161c2b; justify-self: start; }
+.rr-msg-support { background: #12304a; justify-self: end; }
+.rr-msg-internal { background: #3a2a12; border-style: dashed; justify-self: stretch; }
+.rr-attachment img { max-width: 100%; max-height: 360px; margin-top: 6px; border-radius: 6px; }

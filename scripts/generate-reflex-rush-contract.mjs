@@ -21,7 +21,7 @@ const operations = Object.entries(spec.paths).flatMap(([path, methods]) =>
     };
   }),
 );
-if (operations.length !== 95) throw new Error("Review allowlist changes before regenerating");
+if (operations.length !== 104) throw new Error("Review allowlist changes before regenerating");
 
 const schemas = Object.fromEntries(Object.entries(spec.components.schemas).map(([name, schema]) => [
   name, Object.fromEntries(Object.entries(schema.properties ?? {}).map(([key, value]) => [
