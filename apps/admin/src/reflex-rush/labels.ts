@@ -6,6 +6,7 @@ export const sections = {
   purchases: ["Purchases", "Satın Almalar"], ads: ["Advertisements", "Reklamlar"],
   notifications: ["Notifications", "Bildirimler"], analytics: ["Analytics", "Analitik"],
   moderation: ["Moderation", "Moderasyon"], integrity: ["Competitive Integrity", "Rekabet Bütünlüğü"], config: ["Configuration", "Yapılandırma"], audit: ["Audit Logs", "Denetim Kayıtları"],
+  support: ["Support Tickets", "Destek Talepleri"],
 } as const;
 export type Section = keyof typeof sections;
 
@@ -779,4 +780,34 @@ Object.assign(labels, {
   attention:["Attention","Dikkat"], memory:["Memory","Hafıza"], reflex:["Reflex","Refleks"],
   times_played:["Times played","Oynanma"], correct_rate:["Correct rate","Doğru oranı"], average_reaction_ms:["Avg. reaction (ms)","Ort. tepki (ms)"],
   createdBy:["Created by","Oluşturan"],
+} satisfies Record<string,[string,string]>);
+
+/** OS-45 Support Tickets. */
+Object.assign(labels, {
+  OPEN: ["Open", "Açık"], IN_PROGRESS: ["In progress", "İşlemde"], WAITING_FOR_USER: ["Waiting for player", "Oyuncu bekleniyor"],
+  RESOLVED: ["Resolved", "Çözüldü"], CLOSED: ["Closed", "Kapalı"],
+  TECHNICAL: ["Technical", "Teknik"], PURCHASE: ["Purchase", "Satın alma"], ACCOUNT: ["Account", "Hesap"],
+  PLAYER_REPORT: ["Player report", "Oyuncu şikâyeti"], FEEDBACK: ["Suggestion / feedback", "Öneri / geri bildirim"], OTHER: ["Other", "Diğer"],
+  supportUnavailable: ["Support tickets could not be loaded", "Destek talepleri yüklenemedi"],
+  urgentOpenTickets: ["Urgent open", "Acil açık"], unassignedOpenTickets: ["Unassigned open", "Atanmamış açık"],
+  searchTickets: ["Search subject, player code, username or id", "Konu, oyuncu kodu, kullanıcı adı veya kimlik ara"],
+  filters: ["Filters", "Filtreler"], allCategories: ["All categories", "Tüm kategoriler"], anyAssignee: ["Any assignee", "Herhangi bir sorumlu"],
+  ticketCategory: ["Category", "Kategori"], subject: ["Subject", "Konu"], updatedAt: ["Last activity", "Son etkinlik"],
+  noTicketsYet: ["No support tickets yet", "Henüz destek talebi yok"], noTicketsFiltered: ["No tickets match these filters", "Bu filtrelere uyan talep yok"],
+  ticketDetail: ["Support ticket", "Destek talebi"], replyToPlayer: ["Reply to player", "Oyuncuya yanıt ver"],
+  reopenTicket: ["Reopen", "Yeniden aç"], resolveTicket: ["Resolve", "Çözüldü olarak işaretle"], closeTicket: ["Close", "Kapat"],
+  moveTo_IN_PROGRESS: ["Start working", "İşleme al"], moveTo_WAITING_FOR_USER: ["Wait for player", "Oyuncuyu bekle"],
+  assignTicket: ["Assign", "Ata"], setTicketPriority: ["Set priority", "Önceliği ayarla"],
+  playerProfile: ["Player profile", "Oyuncu profili"], ticketDiagnostics: ["Shared diagnostics", "Paylaşılan tanılama bilgileri"],
+  noDiagnosticsShared: ["The player did not share diagnostics.", "Oyuncu tanılama bilgisi paylaşmadı."],
+  purchaseReconciliation: ["Purchase reconciliation", "Satın alma mutabakatı"],
+  purchaseReconciliationNote: ["References only. Grants still go through store verification in Purchases.", "Yalnızca referanslar. Ödüller yine Satın Almalar'daki mağaza doğrulamasından geçer."],
+  noPurchasesForPlayer: ["No store purchases for this player.", "Bu oyuncunun mağaza satın alması yok."],
+  statusHistory: ["Status history", "Durum geçmişi"], auditHistory: ["Audit history", "Denetim geçmişi"],
+  noMessages: ["No messages", "Mesaj yok"], authorPlayer: ["Player", "Oyuncu"], authorSupport: ["Support", "Destek"],
+  authorInternal: ["Internal note", "İç not"], viewScreenshot: ["View screenshot", "Ekran görüntüsünü göster"],
+  playerScreenshot: ["Player screenshot", "Oyuncu ekran görüntüsü"],
+  TICKET_CLOSED: ["The ticket is closed. Reopen it first.", "Talep kapalı. Önce yeniden açın."],
+  INVALID_TRANSITION: ["This status change is not allowed.", "Bu durum değişikliğine izin verilmiyor."],
+  TICKET_NOT_FOUND: ["Ticket not found", "Talep bulunamadı"],
 } satisfies Record<string,[string,string]>);

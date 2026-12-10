@@ -20,14 +20,15 @@ const post = (path, key = "studio-grant-01", raw = '{ "reason": "İade", "amount
     }, body: raw,
   });
 
-it("matches all 95 exact method and path contracts and rejects other routes", () => {
-  expect(operations).toHaveLength(95);
+it("matches all 104 exact method and path contracts and rejects other routes", () => {
+  expect(operations).toHaveLength(104);
   for (const op of operations) {
     const path = op.path.replace("{id}", id).replace("{domain}", "ads").replace("{section}", "wallet").replace("{version}", "3").replace("{type}", "RUN").replace("{entityId}", id);
     expect(matchOperation(op.method, path)).toEqual(op);
   }
   for (const [method, path] of [["DELETE", "/players"], ["GET", "/players/abc%2fdef"], ["GET", "/players/"], ["POST", "/duels"], ["GET", "/config/unknown"],
-    ["GET", `/moderation/reports/${id}/evidence/PLAYER/${id}`], ["GET", `/moderation/reports/${id}/evidence/RUN/invalid`]]) {
+    ["GET", `/moderation/reports/${id}/evidence/PLAYER/${id}`], ["GET", `/moderation/reports/${id}/evidence/RUN/invalid`],
+    ["GET", "/support/tickets/not-a-uuid"], ["GET", "/support/attachments/../x"], ["DELETE", `/support/tickets/${id}`]]) {
     expect(matchOperation(method, path)).toBeUndefined();
   }
 });

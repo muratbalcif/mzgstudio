@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { BarChart3, Bell, Bot, CalendarRange, Coins, Cpu, LayoutGrid, Megaphone, Puzzle, ScrollText, Settings, ShieldAlert, ShieldCheck, ShoppingBag, Swords, Target, Trophy, Users, type LucideIcon } from "lucide-react";
+import { BarChart3, Bell, Bot, CalendarRange, Coins, Cpu, LayoutGrid, Megaphone, Puzzle, ScrollText, Settings, ShieldAlert, ShieldCheck, ShoppingBag, Swords, Target, Trophy, Users, LifeBuoy, type LucideIcon } from "lucide-react";
 import { Button } from "@mzg/ui";
 import { operations, type Operation } from "@mzg/shared/reflex-rush";
 import type { Language } from "../strings";
@@ -9,6 +9,7 @@ import { labels, sections, type Section } from "./labels";
 import { Display, MutationForm, ReadOperation, errorText, operation, type Localize } from "./operation";
 import { Analytics } from "./analytics";
 import { Moderation } from "./moderation";
+import { Support } from "./support";
 import { Integrity } from "./integrity";
 import { Players } from "./players";
 import { Ranked } from "./ranked";
@@ -28,7 +29,7 @@ const grouped: Partial<Record<Section, string[]>> = {
   ranked: ["/ranked", "/leaderboards/", "/runs"], minigames: ["/config/"],
   challenges: ["/challenges/"], bots: ["/bots"], economy: ["/economy"], purchases: ["/purchases"],
   analytics: ["/dashboard", "/ads/", "/minigames/", "/notifications/metrics"],
-  moderation: ["/moderation/"], config: ["/config/"], audit: ["/audit"],
+  moderation: ["/moderation/"], support: ["/support/"], config: ["/config/"], audit: ["/audit"],
 };
 const notices: Partial<Record<Section, string>> = {
   duels: "duelsInfo",
@@ -96,13 +97,13 @@ const navGroups: [[string, string], Section[]][] = [
   [["General", "Genel"], ["overview", "players", "seasons", "ranked", "duels"]],
   [["Game", "Oyun"], ["minigames", "matchmaking", "challenges", "bots"]],
   [["Business", "İş"], ["economy", "purchases", "ads"]],
-  [["Operations", "Operasyon"], ["notifications", "analytics", "moderation", "integrity", "config", "audit"]],
+  [["Operations", "Operasyon"], ["support", "notifications", "analytics", "moderation", "integrity", "config", "audit"]],
 ];
 const navIcons: Record<Section, LucideIcon> = {
   overview: LayoutGrid, players: Users, seasons: CalendarRange, ranked: Trophy, duels: Swords,
   minigames: Puzzle, matchmaking: Bot, challenges: Target, bots: Cpu,
   economy: Coins, purchases: ShoppingBag, ads: Megaphone,
-  notifications: Bell, analytics: BarChart3, moderation: ShieldAlert, integrity: ShieldCheck, config: Settings, audit: ScrollText,
+  notifications: Bell, analytics: BarChart3, moderation: ShieldAlert, support: LifeBuoy, integrity: ShieldCheck, config: Settings, audit: ScrollText,
 };
 const ranges = [1, 7, 30, 90];
 
@@ -181,6 +182,7 @@ export default function ReflexRushWorkspace({ locale, hash }: { locale: Language
         section === "matchmaking" ? <Matchmaking t={t} allowed={allowed} permissions={permissions}/> :
         section === "challenges" ? <Challenges t={t} allowed={allowed} permissions={permissions}/> :
         section === "analytics" ? <Analytics t={t} allowed={allowed} permissions={permissions}/> :
+        section === "support" ? <Support t={t} allowed={allowed} permissions={permissions}/> :
         section === "moderation" ? <Moderation t={t} allowed={allowed} permissions={permissions}/> :
         section === "integrity" ? <Integrity t={t} allowed={allowed} permissions={permissions}/> :
         section === "notifications" ? <Notifications t={t} allowed={allowed} permissions={permissions}/> :

@@ -102,7 +102,16 @@ export const operations: readonly Operation[] = [
   {"path":"/integrity/signals/{id}/review","method":"POST","permission":"ranked.review","roles":["SUPER_ADMIN","GAME_ADMIN","MODERATOR"],"query":{},"body":"RiskDecisionDto"},
   {"path":"/integrity/reward-activity","method":"GET","permission":"integrity.read","roles":["SUPER_ADMIN","GAME_ADMIN","MODERATOR"],"query":{"days":{"type":"integer","minimum":1,"maximum":90,"default":7}}},
   {"path":"/moderation/reports/{id}/evidence/{type}/{entityId}","method":"GET","permission":"moderation.read","roles":["SUPER_ADMIN","MODERATOR","PLAYER_SUPPORT"],"query":{}},
-  {"path":"/moderation/reports/{id}/warnings","method":"POST","permission":"moderation.warn","roles":["SUPER_ADMIN","MODERATOR"],"query":{},"body":"ReportWarningDto"}
+  {"path":"/moderation/reports/{id}/warnings","method":"POST","permission":"moderation.warn","roles":["SUPER_ADMIN","MODERATOR"],"query":{},"body":"ReportWarningDto"},
+  {"path":"/support/summary","method":"GET","permission":"support.read","roles":["SUPER_ADMIN","GAME_ADMIN","PLAYER_SUPPORT","MODERATOR"],"query":{}},
+  {"path":"/support/tickets","method":"GET","permission":"support.read","roles":["SUPER_ADMIN","GAME_ADMIN","PLAYER_SUPPORT","MODERATOR"],"query":{"status":{"type":"string","enum":["OPEN","IN_PROGRESS","WAITING_FOR_USER","RESOLVED","CLOSED"]},"category":{"type":"string","enum":["TECHNICAL","PURCHASE","ACCOUNT","PLAYER_REPORT","FEEDBACK","OTHER"]},"priority":{"type":"string","enum":["LOW","NORMAL","HIGH","URGENT"]},"assignee":{"type":"string","maxLength":64},"q":{"type":"string","maxLength":64},"player_id":{"type":"string","format":"uuid"},"cursor":{"type":"string","format":"uuid"},"limit":{"maximum":100,"minimum":1,"type":"integer"}}},
+  {"path":"/support/tickets/{id}","method":"GET","permission":"support.read","roles":["SUPER_ADMIN","GAME_ADMIN","PLAYER_SUPPORT","MODERATOR"],"query":{}},
+  {"path":"/support/tickets/{id}/reply","method":"POST","permission":"support.reply","roles":["SUPER_ADMIN","PLAYER_SUPPORT","MODERATOR"],"query":{},"body":"SupportReplyDto"},
+  {"path":"/support/tickets/{id}/notes","method":"POST","permission":"support.reply","roles":["SUPER_ADMIN","PLAYER_SUPPORT","MODERATOR"],"query":{},"body":"NoteDto"},
+  {"path":"/support/tickets/{id}/status","method":"POST","permission":"support.reply","roles":["SUPER_ADMIN","PLAYER_SUPPORT","MODERATOR"],"query":{},"body":"SupportStatusDto"},
+  {"path":"/support/tickets/{id}/assign","method":"POST","permission":"support.manage","roles":["SUPER_ADMIN","PLAYER_SUPPORT"],"query":{},"body":"SupportAssignDto"},
+  {"path":"/support/tickets/{id}/priority","method":"POST","permission":"support.manage","roles":["SUPER_ADMIN","PLAYER_SUPPORT"],"query":{},"body":"SupportPriorityDto"},
+  {"path":"/support/attachments/{id}","method":"GET","permission":"support.read","roles":["SUPER_ADMIN","GAME_ADMIN","PLAYER_SUPPORT","MODERATOR"],"query":{}}
 ];
 export const schemas: Record<string, Record<string, Field>> = {
   "SuspendDto": {"kind":{"enum":["TEMPORARY","PERMANENT"],"type":"string","required":true},"ends_at":{"type":"string","pattern":"^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,3})?)?(Z|[+-]\\d{2}:\\d{2}))?$"},"reason":{"maxLength":500,"minLength":3,"type":"string","required":true},"confirm":{"type":"string","format":"uuid","description":"Required for PERMANENT; must equal player path ID."}},
@@ -139,5 +148,9 @@ export const schemas: Record<string, Record<string, Field>> = {
   "OptionalReasonDto": {"reason":{"type":"string","minLength":3,"maxLength":500}},
   "RiskDecisionDto": {"reason":{"type":"string","minLength":3,"maxLength":500,"required":true},"code":{"type":"string","enum":["CONFIG_VERSION_MISMATCH","INVALID_EVIDENCE","IMPOSSIBLE_DURATION","ABNORMAL_REACTION","DUPLICATE_SUBMISSION","SCORE_OUTLIER","REPEATED_REJECTIONS"],"required":true},"decision":{"type":"string","enum":["CLEAR","CONFIRM"],"required":true}},
   "ReportWarningDto": {"title_en":{"maxLength":80,"type":"string","required":true},"body_en":{"maxLength":240,"type":"string","required":true},"title_tr":{"maxLength":80,"type":"string","required":true},"body_tr":{"maxLength":240,"type":"string","required":true},"reason":{"maxLength":500,"minLength":3,"type":"string","required":true},"confirm":{"type":"string","format":"uuid","required":true}},
-  "ReportNoteDto": {"body":{"type":"string","minLength":1,"maxLength":2000,"required":true},"reason":{"type":"string","minLength":3,"maxLength":500,"required":true}}
+  "ReportNoteDto": {"body":{"type":"string","minLength":1,"maxLength":2000,"required":true},"reason":{"type":"string","minLength":3,"maxLength":500,"required":true}},
+  "SupportReplyDto": {"body":{"type":"string","minLength":1,"maxLength":4000,"required":true},"status":{"type":"string","enum":["OPEN","IN_PROGRESS","WAITING_FOR_USER","RESOLVED"]}},
+  "SupportStatusDto": {"status":{"type":"string","enum":["OPEN","IN_PROGRESS","WAITING_FOR_USER","RESOLVED","CLOSED"],"required":true},"reason":{"type":"string","minLength":3,"maxLength":500}},
+  "SupportAssignDto": {"assignee_id":{"type":"string","maxLength":64}},
+  "SupportPriorityDto": {"priority":{"type":"string","enum":["LOW","NORMAL","HIGH","URGENT"],"required":true}}
 };
