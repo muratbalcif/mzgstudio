@@ -176,6 +176,13 @@ export class PurchaseRepository {
     ).bind(applicationId, playerId).all();
   }
 
+  nudgeOutbox(transactionId: string) {
+    const time = now();
+    return this.db.prepare(
+      "UPDATE purchase_outbox SET available_at=?, updated_at=? WHERE transaction_id=? AND status IN ('PENDING','FAILED')",
+    ).bind(time, time, transactionId).run();
+  }
+
   readyOutbox(limit = 25) {
     return this.db.prepare(
       `SELECT * FROM purchase_outbox

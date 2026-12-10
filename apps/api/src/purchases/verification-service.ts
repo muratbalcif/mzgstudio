@@ -54,6 +54,10 @@ export class PurchaseVerificationService {
     const tokenHash = await hashToken(request.purchaseToken, this.env.RATE_LIMIT_SALT);
     const existing = await this.repo.byTokenHash(application.id, tokenHash);
     if (existing) {
+      if (existing.player_id === playerId && existing.verification_status === "VERIFIED") {
+        // The client still holds this purchase (e.g. ITEM_ALREADY_OWNED): finish grant/consume now instead of after backoff.
+        await this.repo.nudgeOutbox(existing.id);
+      }
       return this.replayExisting(existing, playerId);
     }
 

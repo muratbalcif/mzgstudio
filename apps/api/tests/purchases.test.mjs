@@ -6,6 +6,7 @@ import { app } from "../src/index";
 import { PurchaseVerificationService } from "../src/purchases/verification-service";
 import { PurchaseGrantDispatcher } from "../src/purchases/grant-dispatcher";
 import { hashToken } from "../src/purchases/crypto";
+import { GooglePlayVerificationProvider } from "../src/purchases/providers/google-play";
 
 const actorId = "f088da35-c26b-4834-966c-cd7af53ba045";
 const issuer = "https://test-team.cloudflareaccess.com";
@@ -338,6 +339,81 @@ describe("purchase verification service", () => {
     const statuses = [a.status, b.status].sort();
     expect(statuses).toEqual(["ALREADY_PROCESSED", "VERIFIED"]);
     expect(sqlite.prepare("SELECT count(*) n FROM purchase_transactions").get().n).toBe(1);
+  });
+});
+
+describe("Play Billing lifecycle", () => {
+  async function verifyAndDispatch(provider, token) {
+    const service = new PurchaseVerificationService(env, { android: provider });
+    const result = await service.verify("player-1", { applicationId: "app_onesecond", platform: "android", productId: "onesecond_coins_500", purchaseToken: token });
+    const dispatcher = new PurchaseGrantDispatcher(env, fetch, { android: provider });
+    await dispatcher.processReady(10);
+    await dispatcher.processReady(10);
+    return { service, dispatcher, result };
+  }
+
+  it("lets the same SC pack be bought repeatedly, granting and consuming each token once", async () => {
+    let order = 0;
+    const consumed = [];
+    const provider = mockProvider();
+    provider.verify = async () => { order += 1; return { ok: true, externalTransactionId: `GPA.REPEAT.${order}`, orderId: `GPA.REPEAT.${order}`, quantity: 1, purchaseState: 0, pending: false, acknowledged: false }; };
+    provider.consume = async ({ purchaseToken }) => { consumed.push(purchaseToken); return { ok: true }; };
+    provider.acknowledge = async () => { throw new Error("SC packs must be consumed, not acknowledged"); };
+    const first = await verifyAndDispatch(provider, "token-repeat-1");
+    const second = await verifyAndDispatch(provider, "token-repeat-2");
+    expect(first.result.transactionId).not.toBe(second.result.transactionId);
+    expect(consumed).toEqual(["token-repeat-1", "token-repeat-2"]);
+    const grants = globalThis.fetch.mock.calls.filter(([url]) => String(url).includes("/internal/v1/purchases/grant"));
+    expect(grants).toHaveLength(2);
+    expect(sqlite.prepare("SELECT COUNT(*) n FROM purchase_transactions WHERE acknowledgement_status='CONSUMED'").get().n).toBe(2);
+  });
+
+  it("acknowledges permanent products instead of consuming them", async () => {
+    let acks = 0;
+    const provider = mockProvider();
+    provider.acknowledge = async () => { acks += 1; return { ok: true }; };
+    provider.consume = async () => { throw new Error("premium products must never be consumed"); };
+    const service = new PurchaseVerificationService(env, { android: provider });
+    const result = await service.verify("player-1", { applicationId: "app_onesecond", platform: "android", productId: "onesecond_remove_ads", purchaseToken: "token-premium" });
+    const dispatcher = new PurchaseGrantDispatcher(env, fetch, { android: provider });
+    await dispatcher.processReady(10);
+    await dispatcher.processReady(10);
+    expect(acks).toBe(1);
+    expect(sqlite.prepare("SELECT acknowledgement_status s FROM purchase_transactions WHERE id=?").get(result.transactionId).s).toBe("ACKNOWLEDGED");
+  });
+
+  it("recovers a granted but unconsumed purchase when the client re-verifies it (ITEM_ALREADY_OWNED)", async () => {
+    let consumeOk = false;
+    let consumeCalls = 0;
+    const provider = mockProvider();
+    provider.consume = async () => { consumeCalls += 1; return consumeOk ? { ok: true } : { ok: false, code: "CONSUME_503" }; };
+    const { service, dispatcher, result } = await verifyAndDispatch(provider, "token-owned");
+    expect(sqlite.prepare("SELECT grant_status g, acknowledgement_status a FROM purchase_transactions WHERE id=?").get(result.transactionId)).toEqual({ g: "GRANTED", a: "FAILED" });
+    consumeOk = true;
+    const replay = await service.verify("player-1", { applicationId: "app_onesecond", platform: "android", productId: "onesecond_coins_500", purchaseToken: "token-owned" });
+    expect(replay.status).toBe("ALREADY_PROCESSED");
+    await dispatcher.processReady(10);
+    expect(sqlite.prepare("SELECT acknowledgement_status a FROM purchase_transactions WHERE id=?").get(result.transactionId).a).toBe("CONSUMED");
+    const grants = globalThis.fetch.mock.calls.filter(([url]) => String(url).includes("/internal/v1/purchases/grant"));
+    expect(grants).toHaveLength(1);
+    expect(consumeCalls).toBe(2);
+  });
+
+  it("treats a consume 400 as success only when Play reports the purchase consumed", async () => {
+    let consumptionState = 0;
+    const play = vi.fn(async (url, init) => {
+      const target = String(url);
+      if (target.includes("oauth2")) return Response.json({ access_token: "t", expires_in: 3600 });
+      if (target.endsWith(":consume")) return new Response(null, { status: 400 });
+      if (!init?.method) return Response.json({ purchaseState: 0, consumptionState, acknowledgementState: 1 });
+      return new Response(null, { status: 404 });
+    });
+    const google = new GooglePlayVerificationProvider(env, play);
+    google.token = async () => "t";
+    const input = { packageName: "com.mzglabs.reflexrush", productId: "onesecond_coins_500", purchaseToken: "tok" };
+    expect(await google.consume(input)).toEqual({ ok: false, code: "CONSUME_400" });
+    consumptionState = 1;
+    expect(await google.consume(input)).toEqual({ ok: true });
   });
 });
 
