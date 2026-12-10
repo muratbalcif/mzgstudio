@@ -34,6 +34,12 @@ export class PurchaseRepository {
     ).bind(applicationId, hash).first<TransactionRow>();
   }
 
+  byExternalId(applicationId: string, platform: string, externalTransactionId: string) {
+    return this.db.prepare(
+      "SELECT * FROM purchase_transactions WHERE application_id=? AND platform=? AND external_transaction_id=?",
+    ).bind(applicationId, platform, externalTransactionId).first<TransactionRow>();
+  }
+
   byId(transactionId: string) {
     return this.db.prepare("SELECT * FROM purchase_transactions WHERE id=?").bind(transactionId).first<TransactionRow>();
   }
