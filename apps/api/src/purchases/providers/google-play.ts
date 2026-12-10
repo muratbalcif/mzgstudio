@@ -93,9 +93,10 @@ export class GooglePlayVerificationProvider implements StoreVerificationProvider
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: "{}",
     });
-    return response.ok || response.status === 400
-      ? { ok: true }
-      : { ok: false, code: `ACK_${response.status}` };
+    if (response.ok) return { ok: true };
+    // Google answers 400 both for "already acknowledged" and for real errors: trust only the purchase record.
+    if (response.status === 400 && (await this.purchaseRecord(input))?.acknowledgementState === 1) return { ok: true };
+    return { ok: false, code: `ACK_${response.status}` };
   }
 
   async consume(input: {
@@ -109,9 +110,19 @@ export class GooglePlayVerificationProvider implements StoreVerificationProvider
       method: "POST",
       headers: { Authorization: `Bearer ${token}` },
     });
-    return response.ok || response.status === 400
-      ? { ok: true }
-      : { ok: false, code: `CONSUME_${response.status}` };
+    if (response.ok) return { ok: true };
+    // A 400 is only success when Play itself reports the purchase as consumed; otherwise retry, or the pack stays owned.
+    if (response.status === 400 && (await this.purchaseRecord(input))?.consumptionState === 1) return { ok: true };
+    return { ok: false, code: `CONSUME_${response.status}` };
+  }
+
+  private async purchaseRecord(input: { packageName: string; productId: string; purchaseToken: string }) {
+    const token = await this.token();
+    const url = `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${encodeURIComponent(input.packageName)}/purchases/products/${encodeURIComponent(input.productId)}/tokens/${encodeURIComponent(input.purchaseToken)}`;
+    const response = await this.fetchImpl(url, { headers: { Authorization: `Bearer ${token}` } });
+    if (!response.ok) return null;
+    const body = await response.json() as Record<string, unknown>;
+    return { acknowledgementState: Number(body.acknowledgementState ?? 0), consumptionState: Number(body.consumptionState ?? 0) };
   }
 
   private account(): ServiceAccount {
