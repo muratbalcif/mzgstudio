@@ -77,6 +77,34 @@ test("mini-game catalog shows merged rules, measured client sync and separate ca
   await expect(page.locator(".rr-card").filter({hasText:"Server-verified competitive"})).toBeVisible();
 });
 
+test("diversity tab shows measured rotation facts, and says so when there are none",async({page})=>{
+  let diversity:object|undefined = {status:"measured",selections:40,sessions:5,unique_games:2,catalog_games:3,unique_games_per_session:6.4,
+    repetition_rate:0.025,mechanic_repetition_rate:0,category_streak_rate:0,challenge_variation_rate:0.975,failed_generation_rate:0,
+    completion_rate:0.9,average_reaction_ms:512.6,categories:[{family:"language",selections:30,games:1,share:0.75},{family:"reflex",selections:10,games:1,share:0.25}],
+    relaxed:[{reason:"none",selections:38,share:0.95},{reason:"small_pool",selections:2,share:0.05}]};
+  const row = (id:string,en:string,family:string,mechanic:string) => ({id,name:{en,tr:en},category:"logic",family,mechanic,enabled:true});
+  await studio(page,path=>{
+    if (path==="/config/minigames") return {current_version:1,items:[],catalog:[row("odd_word","Odd Word Out","language","group_words"),
+      row("tap_target","Tap the Target","reflex","single_tap"),row("rhythm_tap","Follow the Rhythm","coordination","keep_rhythm")]};
+    if (path.startsWith("/analytics/minigames")) return {diversity,items:[{game:"odd_word",family:"language",selected:30,selection_frequency:0.75,repetition_rate:0},
+      {game:"tap_target",family:"reflex",selected:10,selection_frequency:0.25,repetition_rate:0.1}]};
+    return {};
+  });
+  await page.goto("/#apps/reflex-rush/minigames");
+  await page.locator("table.rr-wide tbody tr").filter({hasText:"Odd Word Out"}).getByRole("button",{name:"Details"}).click();
+  await expect(page.getByRole("dialog")).toContainText("group words");
+  await page.getByRole("button",{name:"Close"}).click();
+  await page.getByRole("button",{name:"Diversity"}).click();
+  await expect(page.locator(".rr-kpi").filter({hasText:"Repeated within 10 rounds"})).toContainText("2.5%");
+  await expect(page.locator(".rr-kpi").filter({hasText:"Unique games per session"})).toContainText("6.4");
+  await expect(page.locator(".rr-card").filter({hasText:"Category distribution"})).toContainText("75.0%");
+  await expect(page.locator(".rr-card").filter({hasText:"Relaxed rotation rules"})).toContainText("Ten or fewer games available");
+  await expect(page.locator(".rr-card").filter({hasText:"Not shown in this range"})).toContainText("Follow the Rhythm");
+  diversity = undefined;
+  await page.getByRole("button",{name:"Refresh"}).click();
+  await expect(page.getByText("does not report diversity yet")).toBeVisible();
+});
+
 test("a load failure shows the API code, request id and retries",async({page})=>{
   let fail = true;
   await studio(page,path=>{
