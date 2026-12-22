@@ -34,7 +34,7 @@ beforeAll(async()=>{
 });
 beforeEach(()=>{
   sqlite=new DatabaseSync(":memory:");
-  sqlite.exec(readFileSync(new URL("../../../packages/database/migrations/0001_initial.sql",import.meta.url),"utf8"));
+  for (const name of ["0001_initial.sql","0004_publication_changes.sql"]) sqlite.exec(readFileSync(new URL("../../../packages/database/migrations/"+name,import.meta.url),"utf8"));
   sqlite.prepare("INSERT INTO admin_users VALUES (?,?,?,?,?,?)").run(actorId,"owner@example.test","OWNER",1,timestamp,timestamp);
   const kv=new Map();background=[];
   env={DB:binding(),APP_ENV:"production",API_HOST:"api.mzgstudio.com",ADMIN_ORIGIN:admin,WEB_ORIGIN:web,ACCESS_ISSUER:issuer,ACCESS_AUDIENCE:audience,RATE_LIMIT_SALT:"integration test salt",PUBLICATION_BUILD_TOKEN:"build-test-token",WEB_DEPLOY_HOOK:"https://api.cloudflare.com/client/v4/workers/builds/deploy_hooks/test",TURNSTILE_SECRET:"test",PUBLIC_CACHE:{get:(key)=>kv.get(key),put:(key,value)=>kv.set(key,JSON.parse(value))}};
@@ -125,7 +125,7 @@ describe("admin and public APIs",()=>{
  });
  it("keeps a pending snapshot private, promotes only deployed content, and changes the public ETag",async()=>{
    const baseline="4434a307-089e-4377-b77c-840f7d35c998";
-   sqlite.prepare("INSERT INTO publication_jobs VALUES (?,'SUCCEEDED',?,NULL,?,?,NULL)").run(baseline,JSON.stringify({products:[],legal:{},settings:{},appAds:"",media:[]}),timestamp,timestamp);
+   sqlite.prepare("INSERT INTO publication_jobs VALUES (?,'SUCCEEDED',?,NULL,?,?,NULL,NULL)").run(baseline,JSON.stringify({products:[],legal:{},settings:{},appAds:"",media:[]}),timestamp,timestamp);
    const a=await request("public/snapshot",{auth:false});expect(a.headers.get("etag")).toBe(`"${baseline}"`);
    const draft = await request("admin/products",{method:"POST",payload:sample,origin:admin});
    const {id:draftId} = await draft.json();
@@ -157,7 +157,7 @@ describe("admin and public APIs",()=>{
  });
  it("deduplicates analytics without storing client identity",async()=>{
    const s=JSON.stringify({products:[],legal:{},settings:{analyticsEnabled:true},appAds:"",media:[]});
-   sqlite.prepare("INSERT INTO publication_jobs VALUES (?,'SUCCEEDED',?,NULL,?,?,NULL)").run(actorId,s,timestamp,timestamp);
+   sqlite.prepare("INSERT INTO publication_jobs VALUES (?,'SUCCEEDED',?,NULL,?,?,NULL,NULL)").run(actorId,s,timestamp,timestamp);
    const payload={id:"ae7ce259-bdf0-40b4-b400-d6203afbcf4b",type:"page_view",path:"/en"};
    expect((await request("public/events",{method:"POST",origin:web,payload})).status).toBe(204);
    expect((await request("public/events",{method:"POST",origin:web,payload})).status).toBe(204);

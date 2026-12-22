@@ -48,6 +48,35 @@ async function snapshot(env: Env) {
   };
 }
 
+type Change = { kind: string; action: "added" | "removed" | "updated"; name: string };
+type Content = Omit<Snapshot, "id">;
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+/** What a publication changes on the website compared with the live snapshot. */
+export function changes(next: Content, prior?: Partial<Content>): Change[] {
+  const out: Change[] = [];
+  const key = (row: Row) => String(row.id ?? row.slug);
+  const before = new Map((prior?.products ?? []).map((row) => [key(row), row]));
+  for (const row of next.products) {
+    const old = before.get(key(row));
+    before.delete(key(row));
+    if (!old) out.push({ kind: "product", action: "added", name: String(row.name ?? key(row)) });
+    else if (!same(old, row)) out.push({ kind: "product", action: "updated", name: String(row.name ?? key(row)) });
+  }
+  for (const row of before.values()) out.push({ kind: "product", action: "removed", name: String(row.name ?? key(row)) });
+  const legalKeys = new Set([...Object.keys(next.legal), ...Object.keys(prior?.legal ?? {})]);
+  for (const slug of legalKeys) {
+    const kinds = new Set([...Object.keys(next.legal[slug] ?? {}), ...Object.keys(prior?.legal?.[slug] ?? {})]);
+    for (const kind of kinds) {
+      const a = prior?.legal?.[slug]?.[kind], b = next.legal[slug]?.[kind];
+      if (!same(a, b)) out.push({ kind: "legal", action: !a ? "added" : !b ? "removed" : "updated", name: `${next.legalProductNames?.[slug] ?? slug} · ${kind}` });
+    }
+  }
+  if (!same(prior?.settings, next.settings)) out.push({ kind: "settings", action: "updated", name: "site" });
+  if ((prior?.appAds ?? "") !== next.appAds) out.push({ kind: "appAds", action: "updated", name: "app-ads.txt" });
+  return out;
+}
+
 function deployHook(env: Env) {
   if (!env.WEB_DEPLOY_HOOK) return;
   const url = new URL(env.WEB_DEPLOY_HOOK);
@@ -67,14 +96,21 @@ async function trigger(env: Env, job: string) {
   await env.DB.prepare("UPDATE publication_jobs SET status='DEPLOYING', updated_at=? WHERE id=? AND status='PENDING'").bind(now(),job).run();
 }
 
-publicationRoutes.get("/", async (c) => c.json({ items: await list(c.env.DB,"SELECT id,status,previous_id,created_at,updated_at,message FROM publication_jobs ORDER BY created_at DESC LIMIT 100") }));
+publicationRoutes.get("/", async (c) => c.json({ items: (await list(c.env.DB,"SELECT id,status,previous_id,created_at,updated_at,message,changes FROM publication_jobs ORDER BY created_at DESC LIMIT 100"))
+  .map((row) => ({ ...row, changes: row.changes ? JSON.parse(String(row.changes)) : null })) }));
+publicationRoutes.get("/preview", async (c) => {
+  try { return c.json({ changes: changes(await snapshot(c.env), await activeSnapshot(c.env)) }); }
+  catch (error) { return c.json({ error: error instanceof Error ? error.message : "PREVIEW_FAILED" }, 409); }
+});
 publicationRoutes.post("/", async (c) => {
   if (!deployHook(c.env)) return c.json({error:"DEPLOY_HOOK_MISSING"},503);
   const job = id();
   const data = await snapshot(c.env);
   const prior = await activeSnapshot(c.env);
-  await mutate(c,"publications","publish",job,[c.env.DB.prepare("INSERT INTO publication_jobs VALUES (?,'PENDING',?,?,?,?,NULL)")
-    .bind(job,JSON.stringify(data),prior?.id ?? null,now(),now())]);
+  const diff = changes(data, prior);
+  if (prior && !diff.length) return c.json({error:"NO_CHANGES"},409);
+  await mutate(c,"publications","publish",job,[c.env.DB.prepare("INSERT INTO publication_jobs (id,status,snapshot,previous_id,created_at,updated_at,changes) VALUES (?,'PENDING',?,?,?,?,?)")
+    .bind(job,JSON.stringify(data),prior?.id ?? null,now(),now(),JSON.stringify(diff))]);
   try { await trigger(c.env,job); } catch { return c.json({error:"DEPLOY_HOOK_FAILED",id:job},502); }
   return c.json({id:job},202);
 });
@@ -84,7 +120,8 @@ publicationRoutes.post("/:id/retry", async (c) => {
   if (!old) return c.json({error:"NOT_FOUND"},404);
   const job = id();
   const prior = await activeSnapshot(c.env);
-  await mutate(c,"publications",old.status === "SUCCEEDED" ? "rollback" : "retry",job,[c.env.DB.prepare("INSERT INTO publication_jobs VALUES (?,'PENDING',?,?,?,?,NULL)").bind(job,String(old.snapshot),prior?.id ?? null,now(),now())]);
+  const diff = changes(JSON.parse(String(old.snapshot)), prior);
+  await mutate(c,"publications",old.status === "SUCCEEDED" ? "rollback" : "retry",job,[c.env.DB.prepare("INSERT INTO publication_jobs (id,status,snapshot,previous_id,created_at,updated_at,changes) VALUES (?,'PENDING',?,?,?,?,?)").bind(job,String(old.snapshot),prior?.id ?? null,now(),now(),JSON.stringify(diff))]);
   try { await trigger(c.env,job); } catch { return c.json({error:"DEPLOY_HOOK_FAILED",id:job},502); }
   return c.json({id:job},202);
 });
