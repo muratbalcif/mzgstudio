@@ -108,6 +108,7 @@ export function Workspace(props:Props){
     notify(t.success);setEdit(null);dirty(false);void query.invalidateQueries();
   },onError:(e)=>notify(`${t.error}: ${e.message}`)});
   const productChoices=useQuery({queryKey:["products","choices"],queryFn:()=>api<Items>("products?limit=100"),enabled:key==="stores"});
+  const preview=useQuery({queryKey:["publications","preview"],queryFn:()=>api<Row>("publications/preview"),enabled:key==="publications"&&canOperate(role),refetchInterval:5000});
   const [links,setLinks]=useState<Record<string,string>>({});
   const [storeOptions,setStoreOptions]=useState<Record<string,{applyUrl?:boolean;importMedia?:boolean}>>({});
   const write=canWrite(role), operate=canOperate(role);
@@ -190,9 +191,23 @@ export function Workspace(props:Props){
     {edit&&<Form key={text(edit.id)} fields={[{key:"email",type:"email"},{key:"role",label:t.role,options:roles},{key:"active",type:"checkbox"}]} value={edit} t={t} dirty={dirty} submit={v=>action(edit.id?`users/${edit.id}`:"users",edit.id?"PUT":"POST",v)}/>}
     <Table items={items} cols={[["email","Email"],["role",t.role],["active",t.status]]} empty={t.empty} action={item=><Button onClick={()=>setEdit(item)}>{t.edit}</Button>}/>
   </Panel>;
-  if(key==="publications")return <Panel title={t.publications}>
-    {operate&&<div className="toolbar">{confirm(t.publish,()=>action("publications"))}<Button onClick={()=>action("publications/reconcile")}>{t.retry}</Button></div>}
-    <Table items={items} cols={[["id","ID"],["status",t.status],["created_at",t.from],["message",t.messages]]} empty={t.empty} action={operate?item=><>{["SUCCEEDED","FAILED"].includes(text(item.status))&&confirm(item.status==="SUCCEEDED"?(props.locale==="tr"?"Geri al":"Rollback"):t.retry,()=>action(`publications/${item.id}/retry`))}</>:undefined}/>
-  </Panel>;
+  if(key==="publications"){
+    const tr=props.locale==="tr";
+    const verbs:Record<string,string>=tr?{added:"Eklendi",removed:"Kaldırıldı",updated:"Güncellendi"}:{added:"Added",removed:"Removed",updated:"Updated"};
+    const kinds:Record<string,string>=tr?{product:"Ürün",legal:"Yasal belge",settings:"Site ayarları",appAds:"app-ads.txt"}:{product:"Product",legal:"Legal document",settings:"Site settings",appAds:"app-ads.txt"};
+    const describe=(value:unknown)=>Array.isArray(value)?value.map((c:Row)=>`${verbs[text(c.action)]??text(c.action)} · ${kinds[text(c.kind)]??text(c.kind)}: ${text(c.name)}`):[];
+    const pending=describe(preview.data?.changes);
+    return <Panel title={t.publications}>
+    {operate&&<section className="panel">
+      <h3>{tr?"Yayınlanacak değişiklikler":"Changes to publish"}</h3>
+      {preview.isPending?<p className="empty">{t.loading}</p>:preview.error?<p role="alert">{t.error}: {preview.error.message}</p>:
+        pending.length?<ul>{pending.map(line=><li key={line}>{line}</li>)}</ul>:<p className="empty">{tr?"Canlı sitedeki içerikle fark yok.":"Nothing differs from the live site."}</p>}
+      <div className="toolbar">{pending.length>0&&<Confirm trigger={<Button className="primary">{t.publish} ({pending.length})</Button>} title={t.confirm}
+        description={pending.join("\n")} cancel={t.cancel} confirm={t.publish} onConfirm={()=>action("publications")}/>}
+        <Button onClick={()=>action("publications/reconcile")}>{tr?"Durumu kontrol et":"Check status"}</Button></div>
+    </section>}
+    <Table items={items.map(item=>({...item,changes:item.changes==null?"—":describe(item.changes).join("; ")||(tr?"Değişiklik yok":"No changes")}))}
+      cols={[["created_at",t.from],["status",t.status],["changes",tr?"Değişiklikler":"Changes"],["message",t.messages]]} empty={t.empty} action={operate?item=><>{["SUCCEEDED","FAILED"].includes(text(item.status))&&confirm(item.status==="SUCCEEDED"?(tr?"Geri al":"Rollback"):t.retry,()=>action(`publications/${item.id}/retry`))}</>:undefined}/>
+  </Panel>;}
   return <Panel title={t.audit}><Table items={items} cols={[["email","Email"],["resource",t.dashboard],["action",t.actions],["target_id","ID"],["created_at",t.from]]} empty={t.empty}/><div className="toolbar"><Button disabled={page===1} onClick={()=>setPage(page-1)}>{t.previous}</Button><Button disabled={items.length<30} onClick={()=>setPage(page+1)}>{t.next}</Button></div></Panel>;
 }
