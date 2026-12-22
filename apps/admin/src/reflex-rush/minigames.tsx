@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { BarChart3, BookOpen, Dumbbell, Flag, Gamepad2, History, Play, RefreshCw, Settings, Smartphone, Target, Zap } from "lucide-react";
+import { BarChart3, BookOpen, Dumbbell, Flag, Gamepad2, History, Play, RefreshCw, Settings, Shuffle, Smartphone, Target, Zap } from "lucide-react";
 import { Button } from "@mzg/ui";
 import type { Operation } from "@mzg/shared/reflex-rush";
 import { call, record, records, text, type Data } from "./client";
@@ -18,7 +18,9 @@ const gameName = (game: { id: string; name?: Data }, t: Localize) =>
 type Game = { id: string; name?: Data; category: string; entry: Data; enabled: boolean; min: number; max: number;
   weight: number; modes: string[]; durations: number[]; overridden: boolean;
   /** OS45 read-only metadata (absent on older backends). */
-  minDuration?: number; recommendedDuration?: number; difficulties: string[]; competitive?: boolean; catalogVersion?: string };
+  minDuration?: number; recommendedDuration?: number; difficulties: string[]; competitive?: boolean; catalogVersion?: string;
+  /** OS46: category shown to players and core mechanic (absent on older backends). */
+  family?: string; mechanic?: string };
 const list = (value: unknown, fallback: unknown[]) => (Array.isArray(value) ? value : fallback).map(item => item as never);
 
 /** Registered games from the backend catalog, merged with the published per-game overrides. */
@@ -42,6 +44,7 @@ function catalog(history: unknown): { games: Game[]; published?: Data; legacy: b
       minDuration: typeof row.min_duration_ms === "number" ? row.min_duration_ms : undefined,
       recommendedDuration: typeof row.recommended_duration_ms === "number" ? row.recommended_duration_ms : undefined,
       difficulties: list(row.supported_difficulties, []), competitive: typeof row.competitive === "boolean" ? row.competitive : undefined,
+      family: row.family ? text(row.family) : undefined, mechanic: row.mechanic ? text(row.mechanic) : undefined,
       catalogVersion: row.catalog_version ? text(row.catalog_version) : undefined };
   });
   return { games, published, legacy: !registered.length };
@@ -147,6 +150,8 @@ function Catalog({ t, history, onConfigure }: { t: Localize; history: History; o
         <div><dt>{t("modes")}</dt><dd>{open.modes.length ? open.modes.map(mode => t(mode)).join(", ") : "—"}</dd></div>
         <div><dt>{t("timing")}</dt><dd>{open.durations.length ? open.durations.map(ms => `${ms / 1000} s`).join(", ") : "—"}</dd></div>
         <div><dt>{t("source")}</dt><dd>{t(open.overridden ? "publishedOverride" : "defaultConfig")}</dd></div>
+        {open.family && <div><dt>{t("playerCategory")}</dt><dd>{t(open.family)}</dd></div>}
+        {open.mechanic && <div><dt>{t("mechanic")}</dt><dd>{open.mechanic.replaceAll("_", " ")}</dd></div>}
         {open.minDuration !== undefined && <div><dt>{t("minDuration")}</dt><dd>{open.minDuration / 1000} s</dd></div>}
         {open.recommendedDuration !== undefined && <div><dt>{t("recommendedDuration")}</dt><dd>{open.recommendedDuration / 1000} s</dd></div>}
         {open.difficulties.length > 0 && <div><dt>{t("supportedDifficulties")}</dt><dd>{open.difficulties.map(level => t(level)).join(", ")}</dd></div>}
@@ -209,6 +214,57 @@ function Performance({ t, names, casualAllowed }: { t: Localize; names: Record<s
   </>;
 }
 
+/** OS46 Game Diversity Analytics: how the client's rotation behaved in casual modes, from consented telemetry only. */
+function Diversity({ t, names }: { t: Localize; names: Record<string, Data> }) {
+  const [days, setDays] = useState(7);
+  const [search, setSearch] = useState("");
+  const [to] = useState(() => new Date().toISOString());
+  const from = new Date(Date.parse(to) - days * 86_400_000).toISOString();
+  const report = useQuery({queryKey: ["rr", "/analytics/minigames", days], queryFn: () => call(`/analytics/minigames?from=${from}&to=${to}`)});
+  const data = record(report.data);
+  const diversity = record(data.diversity);
+  const name = (id: unknown) => gameName({id: text(id), name: names[text(id)]}, t);
+  const number = (value: unknown, digits = 0) => typeof value === "number" ? value.toFixed(digits) : null;
+  const games = records(data.items).filter(row => Number(row.selected) > 0 && matches(text(row.game), search, t))
+    .sort((a, b) => Number(b.selected) - Number(a.selected));
+  const played = new Set(records(data.items).filter(row => Number(row.selected) > 0).map(row => text(row.game)));
+  const unseen = Object.keys(names).filter(id => !played.has(id));
+  return <>
+    <Filters {...{search, setSearch, days, setDays, t}} onRefresh={() => void report.refetch()}/>
+    {report.error ? <LoadError error={report.error} title="metricsUnavailable" onRetry={() => void report.refetch()} t={t}/> :
+      report.isPending ? <Skeleton rows={5}/> : data.diversity === undefined ? <p className="rr-note" role="status">{t("diversityOldBackend")}</p> :
+      !diversity.selections ? <p className="empty">{t("diversityNoData")}</p> : <>
+        <KpiRow>
+          <Kpi icon={Gamepad2} label="uniquePerSession" value={number(diversity.unique_games_per_session, 1)} t={t}/>
+          <Kpi icon={Shuffle} label="repeatWithin10" value={percent(diversity.repetition_rate)} t={t}/>
+          <Kpi icon={Target} label="challengeVariation" value={percent(diversity.challenge_variation_rate)} t={t}/>
+          <Kpi icon={Flag} label="failedGeneration" value={percent(diversity.failed_generation_rate)} t={t}/>
+          <Kpi icon={Play} label="completionRate" value={percent(diversity.completion_rate)} t={t}/>
+        </KpiRow>
+        <section className="rr-card"><h3>{t("diversityTitle")}</h3><p className="rr-note">{t("diversitySource")}</p>
+          <dl className="rr-rows">
+            <div><dt>{t("selections")}</dt><dd>{text(diversity.selections)}</dd></div>
+            <div><dt>{t("playSessions")}</dt><dd>{text(diversity.sessions)}</dd></div>
+            <div><dt>{t("catalogCoverage")}</dt><dd>{text(diversity.unique_games)} / {text(diversity.catalog_games)}</dd></div>
+            <div><dt>{t("mechanicRepeat")}</dt><dd>{percent(diversity.mechanic_repetition_rate) ?? "—"}</dd></div>
+            <div><dt>{t("categoryStreak")}</dt><dd>{percent(diversity.category_streak_rate) ?? "—"}</dd></div>
+            <div><dt>{t("average_reaction_ms")}</dt><dd>{number(diversity.average_reaction_ms) ?? "—"}</dd></div>
+          </dl></section>
+        <section className="rr-card"><h3>{t("categoryDistribution")}</h3>
+          <DataTable t={t} columns={["category", "gamesShown", "selections", "share"]}
+            items={records(diversity.categories).map(row => ({...row, gamesShown: row.games, category: t(text(row.family)), share: percent(row.share)}))}/></section>
+        {records(diversity.relaxed).length > 0 && <section className="rr-card"><h3>{t("relaxedRules")}</h3><p className="rr-note">{t("relaxedNote")}</p>
+          <DataTable t={t} columns={["relaxedReason", "selections", "share"]}
+            items={records(diversity.relaxed).map(row => ({...row, relaxedReason: t("relaxed_" + text(row.reason)), share: percent(row.share)}))}/></section>}
+        <section className="rr-card"><h3>{t("mostPlayed")}</h3><p className="rr-note">{t("mostPlayedNote")}</p>
+          <DataTable t={t} columns={["game", "category", "selected", "selection_frequency", "repetition_rate", "abandonment_rate"]}
+            items={games.map(row => ({...row, game: name(row.game), category: row.family ? t(text(row.family)) : "—",
+              selection_frequency: percent(row.selection_frequency), repetition_rate: percent(row.repetition_rate), abandonment_rate: percent(row.abandonment_rate)}))}/></section>
+        {unseen.length > 0 && <section className="rr-card"><h3>{t("neverShown")} ({unseen.length})</h3><p>{unseen.map(name).join(", ")}</p></section>}
+      </>}
+  </>;
+}
+
 function VersionHistory({ t, history }: { t: Localize; history: History }) {
   if (history.error) return <LoadError error={history.error} title="historyUnavailable" onRetry={() => void history.refetch()} t={t}/>;
   if (history.isPending) return <Skeleton/>;
@@ -260,7 +316,7 @@ function SyncBanner({ t, history }: { t: Localize; history: History }) {
 }
 
 export function MiniGames({ t, allowed, configuration, initialTab }: { t: Localize; allowed: (op: Operation) => boolean; configuration: ReactNode; initialTab?: string }) {
-  const tabs = ([["catalog", Gamepad2, "/config/{domain}"], ["performance", BarChart3, "/minigames/metrics"], ["configuration", Settings, "/config/{domain}"],
+  const tabs = ([["catalog", Gamepad2, "/config/{domain}"], ["performance", BarChart3, "/minigames/metrics"], ["diversity", Shuffle, "/analytics/minigames"], ["configuration", Settings, "/config/{domain}"],
     ["versionHistory", History, "/config/{domain}"]] as const).filter(([, , path]) => allowed(operation(path)));
   const [tab, setTab] = useState<string>(tabs.some(([key]) => key === initialTab) ? initialTab! : tabs[0]?.[0] ?? "");
   const readable = allowed(operation("/config/{domain}"));
@@ -272,6 +328,7 @@ export function MiniGames({ t, allowed, configuration, initialTab }: { t: Locali
       <Tabs label="minigames" tabs={tabs.map(([key, icon]) => [key, icon])} value={tab} onChange={setTab} t={t}/>
       {tab === "catalog" && <Catalog t={t} history={history} onConfigure={tabs.some(([key]) => key === "configuration") ? () => setTab("configuration") : undefined}/>}
       {tab === "performance" && <Performance t={t} names={names} casualAllowed={allowed(operation("/analytics/minigames"))}/>}
+      {tab === "diversity" && <Diversity t={t} names={names}/>}
       {tab === "configuration" && configuration}
       {tab === "versionHistory" && <VersionHistory t={t} history={history}/>}
     </>}

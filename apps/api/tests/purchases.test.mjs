@@ -7,6 +7,20 @@ import { PurchaseVerificationService } from "../src/purchases/verification-servi
 import { PurchaseGrantDispatcher } from "../src/purchases/grant-dispatcher";
 import { hashToken } from "../src/purchases/crypto";
 import { GooglePlayVerificationProvider } from "../src/purchases/providers/google-play";
+import { AppleVerificationProvider } from "../src/purchases/providers/apple";
+import { createHash, createPrivateKey, sign as nodeSign } from "node:crypto";
+
+const appleDir = new URL("./fixtures/apple/", import.meta.url);
+const derOf = (name) => Buffer.from(readFileSync(new URL(name, appleDir), "utf8").replace(/-----[^-]+-----|\s/g, ""), "base64");
+const appleRootSha = createHash("sha256").update(derOf("root.pem")).digest("hex");
+function appleJws(payload, chain = ["leaf.pem", "int.pem", "root.pem"]) {
+  const b64 = (v) => Buffer.from(v).toString("base64url");
+  const header = b64(JSON.stringify({ alg: "ES256", x5c: chain.map((n) => derOf(n).toString("base64")) }));
+  const body = b64(JSON.stringify(payload));
+  const key = createPrivateKey(readFileSync(new URL("leaf.pk8.pem", appleDir)));
+  const signature = nodeSign("sha256", Buffer.from(`${header}.${body}`), { key, dsaEncoding: "ieee-p1363" });
+  return `${header}.${body}.${signature.toString("base64url")}`;
+}
 
 const actorId = "f088da35-c26b-4834-966c-cd7af53ba045";
 const issuer = "https://test-team.cloudflareaccess.com";
@@ -242,7 +256,35 @@ describe("purchase verification service", () => {
       productId: "onesecond_remove_ads",
       purchaseToken: "ios-token",
     });
-    expect(apple).toMatchObject({ status: "REJECTED", code: "APPLE_PROVIDER_UNAVAILABLE" });
+    expect(apple).toMatchObject({ status: "REJECTED", code: "APPLE_SIGNATURE_INVALID" });
+  });
+
+  it("verifies StoreKit 2 signed transactions against the pinned Apple root", async () => {
+    const apple = new AppleVerificationProvider(appleRootSha);
+    const input = { packageName: "com.mzglabs.reflexrush", productId: "onesecond_remove_ads", productType: "NON_CONSUMABLE" };
+    const payload = { bundleId: "com.mzglabs.reflexrush", productId: "onesecond_remove_ads", transactionId: "2000001", originalTransactionId: "2000001", quantity: 1, environment: "Sandbox" };
+    expect(await apple.verify({ ...input, purchaseToken: appleJws(payload) })).toMatchObject({ ok: true, externalTransactionId: "2000001" });
+    expect(await apple.verify({ ...input, purchaseToken: appleJws({ ...payload, bundleId: "com.other" }) })).toMatchObject({ ok: false, code: "PACKAGE_MISMATCH" });
+    expect(await apple.verify({ ...input, purchaseToken: appleJws({ ...payload, productId: "x" }) })).toMatchObject({ ok: false, code: "PRODUCT_MISMATCH" });
+    expect(await apple.verify({ ...input, purchaseToken: appleJws({ ...payload, revocationDate: 1 }) })).toMatchObject({ ok: false, code: "PURCHASE_REVOKED" });
+    // Same chain, but the real Apple root is pinned: a self-made chain must never verify.
+    expect(await new AppleVerificationProvider().verify({ ...input, purchaseToken: appleJws(payload) })).toMatchObject({ ok: false, code: "APPLE_SIGNATURE_INVALID" });
+    const [h, b, sig] = appleJws(payload).split(".");
+    const forged = Buffer.from(JSON.stringify({ ...payload, productId: "onesecond_remove_ads", quantity: 99 })).toString("base64url");
+    expect(await apple.verify({ ...input, purchaseToken: `${h}.${forged}.${sig}` })).toMatchObject({ ok: false, code: "APPLE_SIGNATURE_INVALID" });
+    expect(await apple.verify({ ...input, purchaseToken: appleJws(payload, ["leaf.pem", "root.pem", "root.pem"]) })).toMatchObject({ ok: false, code: "APPLE_SIGNATURE_INVALID" });
+  });
+
+  it("a re-signed StoreKit transaction replays the stored purchase instead of granting twice", async () => {
+    const service = new PurchaseVerificationService(env, { android: mockProvider(), ios: new AppleVerificationProvider(appleRootSha) });
+    const bundleId = sqlite.prepare("SELECT ios_bundle_id b FROM purchase_applications WHERE id='app_onesecond'").get().b;
+    const payload = { bundleId, productId: "onesecond_remove_ads", transactionId: "2000002", quantity: 1 };
+    const request = { applicationId: "app_onesecond", platform: "ios", productId: "onesecond_remove_ads" };
+    const first = await service.verify("player-1", { ...request, purchaseToken: appleJws({ ...payload, signedDate: 1 }) });
+    const again = await service.verify("player-1", { ...request, purchaseToken: appleJws({ ...payload, signedDate: 2 }) });
+    expect(first).toMatchObject({ status: "VERIFIED" });
+    expect(again).toMatchObject({ status: "ALREADY_PROCESSED", transactionId: first.transactionId });
+    expect(sqlite.prepare("SELECT COUNT(*) n FROM purchase_transactions WHERE external_transaction_id='2000002'").get().n).toBe(1);
   });
 
   it("rejects wrong package through provider failure", async () => {

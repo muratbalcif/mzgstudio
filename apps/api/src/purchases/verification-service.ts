@@ -100,7 +100,9 @@ export class PurchaseVerificationService {
         purchaseState: verified.purchaseState,
       });
     } catch (error) {
-      const raced = await this.repo.byTokenHash(application.id, tokenHash);
+      // A new token for an already stored purchase (StoreKit re-signs the same transaction) hits the external-id unique key.
+      const raced = await this.repo.byTokenHash(application.id, tokenHash)
+        ?? await this.repo.byExternalId(application.id, request.platform, verified.externalTransactionId);
       if (raced) return this.replayExisting(raced, playerId);
       throw error;
     }
