@@ -10,7 +10,8 @@ const verifyBody = z.object({
   applicationId: z.string().min(1).max(128),
   platform: z.enum(["android", "ios"]),
   productId: z.string().regex(/^[A-Za-z0-9_.-]{3,128}$/),
-  purchaseToken: z.string().min(8).max(4096),
+  // A StoreKit 2 signed transaction carries three certificates and is about 5 KB; Play tokens are far shorter.
+  purchaseToken: z.string().min(8).max(16_384),
 });
 
 const restoreBody = z.object({

@@ -259,6 +259,16 @@ describe("purchase verification service", () => {
     expect(apple).toMatchObject({ status: "REJECTED", code: "APPLE_SIGNATURE_INVALID" });
   });
 
+  it("lets a full-length StoreKit 2 transaction reach the Apple check", async () => {
+    const send = (length) => playerRequest("verify", { method: "POST", payload: {
+      applicationId: "app_onesecond", platform: "ios", productId: "onesecond_remove_ads", purchaseToken: "a".repeat(length),
+    } });
+    const real = await send(6000);
+    expect(real.status).toBe(400);
+    expect(await real.json()).toMatchObject({ error: "APPLE_SIGNATURE_INVALID" });
+    expect((await send(20_000)).status).toBe(422);
+  });
+
   it("verifies StoreKit 2 signed transactions against the pinned Apple root", async () => {
     const apple = new AppleVerificationProvider(appleRootSha);
     const input = { packageName: "com.mzglabs.reflexrush", productId: "onesecond_remove_ads", productType: "NON_CONSUMABLE" };
