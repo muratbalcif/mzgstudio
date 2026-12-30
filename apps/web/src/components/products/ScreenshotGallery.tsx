@@ -5,7 +5,7 @@ import type { Locale, ProductScreenshot } from "../../types/product";
 export function ScreenshotGallery({ screenshots, locale }: { screenshots: readonly ProductScreenshot[]; locale: Locale }) {
   const t = useTranslations("catalog");
   if (!screenshots.length) return null;
-  return <section className="detail-section screenshot-section" aria-labelledby="screenshots-title">
+  return <section id="screenshots" className="detail-section screenshot-section" aria-labelledby="screenshots-title">
     <div className="screenshot-heading">
       <div>
         <p className="detail-kicker">{t("productOverview")}</p>
