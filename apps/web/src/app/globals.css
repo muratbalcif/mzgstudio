@@ -335,3 +335,20 @@ h3 { font-size: 21px; line-height: 1.2; letter-spacing: -.04em; font-weight: 700
 .service-related{display:flex;flex-wrap:wrap;gap:12px 24px;margin-top:35px;padding-top:22px;border-top:1px solid var(--line)}
 .service-related a{display:inline-flex;align-items:center;gap:5px;color:var(--muted);font-size:13px;font-weight:600}
 @media(max-width:760px){.service-hero{grid-template-columns:1fr;gap:28px;padding:38px 0 45px}.service-symbol{min-height:170px}.service-deliverables{grid-template-columns:1fr}.service-steps{grid-template-columns:1fr}.service-cta{align-items:flex-start;flex-direction:column;padding:24px}.service-section{padding-top:48px}}
+
+
+/* Studio portfolio overview */
+.portfolio-intro{max-width:850px;padding:48px 0 54px}
+.portfolio-intro-icon{width:54px;height:54px;display:grid;place-items:center;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--accent);margin-bottom:24px}
+.portfolio-intro h1{font-size:clamp(2.5rem,6vw,4.7rem);line-height:1.04;letter-spacing:-.055em;margin:14px 0 18px}
+.portfolio-intro>p:last-child{max-width:740px;color:var(--muted);font-size:clamp(1.05rem,1.8vw,1.25rem);line-height:1.65}
+.portfolio-groups{display:grid;gap:58px;padding-bottom:58px}
+.portfolio-group-heading{display:flex;justify-content:space-between;align-items:end;gap:18px;margin-bottom:20px}
+.portfolio-group-heading h2{font-size:clamp(1.6rem,3vw,2.2rem);margin-bottom:7px}
+.portfolio-group-heading p{color:var(--muted);font-size:14px}
+.portfolio-group-heading>span{font-size:12px;letter-spacing:.12em;color:var(--muted);font-weight:800}
+.portfolio-note{display:flex;align-items:center;justify-content:space-between;gap:28px;padding:30px;margin:8px 0 70px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
+.portfolio-note>div{max-width:680px}
+.portfolio-note h2{font-size:clamp(1.5rem,3vw,2rem);margin:12px 0 8px}
+.portfolio-note p:not(.badge){font-size:14px;color:var(--muted)}
+@media(max-width:760px){.portfolio-intro{padding:34px 0 40px}.portfolio-groups{gap:42px}.portfolio-note{align-items:flex-start;flex-direction:column;padding:22px}}
