@@ -23,6 +23,7 @@ export function ProductDetail({ product, locale }: { product: Product; locale: L
     { listing: product.storeListings?.appStore, label: "App Store" },
     { listing: product.storeListings?.googlePlay, label: "Google Play" },
   ];
+  const hasStoreLinks = Boolean(product.storeLinks.appStore || product.storeLinks.googlePlay);
   return <>
     <Link className="catalog-back" href={`/${locale}/${product.category}`}><ArrowLeft size={16} aria-hidden />{t(`categories.${product.category}`)}</Link>
     <section className="detail-hero" aria-labelledby="product-title">
@@ -33,9 +34,12 @@ export function ProductDetail({ product, locale }: { product: Product; locale: L
         {product.platforms.length > 0 && <ul className="platform-list" aria-label={t("platforms")}>
           {product.platforms.map((platform) => <li key={platform}>{platformNames[platform]}</li>)}
         </ul>}
-        {(product.storeLinks.appStore || product.storeLinks.googlePlay || product.website) && <div className="buttons store-actions" role="group" aria-label={t("productLinks")}>
-          <StoreBadges links={product.storeLinks} locale={locale} />
-          {product.website && <ButtonLink data-event="website" href={product.website} variant="secondary">{t("website")}<ExternalLink size={15} aria-hidden /></ButtonLink>}
+        {(hasStoreLinks || product.website) && <div className="product-cta">
+          <p className="product-cta-label">{hasStoreLinks ? t("downloadApp") : t("exploreProduct")}</p>
+          <div className="buttons store-actions" role="group" aria-label={t("productLinks")}>
+            <StoreBadges links={product.storeLinks} locale={locale} />
+            {product.website && <ButtonLink data-event="website" href={product.website} variant="secondary">{t("website")}<ExternalLink size={15} aria-hidden /></ButtonLink>}
+          </div>
         </div>}
       </div>
       <Card className="detail-art"><ProductArtwork product={product} cover={product.cover} preload /></Card>
@@ -43,7 +47,7 @@ export function ProductDetail({ product, locale }: { product: Product; locale: L
     <dl className="detail-facts" aria-label={t("productOverview")}>
       <div><dt>{t("productType")}</dt><dd>{t(`categories.${product.category}`)}</dd></div>
       {product.platforms.length > 0 && <div><dt>{t("platforms")}</dt><dd>{product.platforms.map((platform) => platformNames[platform]).join(" · ")}</dd></div>}
-      <div><dt>{t("availability")}</dt><dd>{product.storeLinks.googlePlay || product.storeLinks.appStore ? t("availableInStore") : product.website ? t("availableOnline") : t("studioProduct")}</dd></div>
+      <div><dt>{t("availability")}</dt><dd>{hasStoreLinks ? t("availableInStore") : product.website ? t("availableOnline") : t("studioProduct")}</dd></div>
     </dl>
     {product.longDescription?.[locale] && <section className="detail-intro" aria-labelledby="overview-title">
       <p className="detail-kicker">{t("productOverview")}</p>
