@@ -396,3 +396,15 @@ h3 { font-size: 21px; line-height: 1.2; letter-spacing: -.04em; font-weight: 700
 .screenshot-caption span:last-child{font-size:1rem;color:var(--accent)}
 @media(max-width:480px){.screenshot-heading{align-items:flex-start}.screenshot-gallery{grid-auto-columns:min(78%,280px)}.screenshot-gallery img{height:330px}}
 @media(prefers-reduced-motion:reduce){.screenshot-gallery a,.screenshot-gallery img{transition:none}}
+
+
+/* Product detail download call to action */
+.product-cta{margin-top:25px;padding:15px 16px;border:1px solid var(--line);border-radius:var(--control-radius);background:var(--surface)}
+.product-cta-label{margin-bottom:10px;color:var(--muted);font-size:.68rem;font-weight:800;letter-spacing:.13em}
+.product-cta .store-actions{gap:10px 13px}
+.product-cta .download-badge{border-radius:7px;transition:transform var(--ease),opacity var(--ease)}
+.product-cta .download-badge:hover{transform:translateY(-2px);opacity:.88}
+.product-cta .app-store-badge img{height:42px}
+.product-cta .google-play-badge img{height:58px}
+@media(max-width:480px){.product-cta{padding:13px}.product-cta .store-actions{align-items:flex-start;gap:8px 10px}.product-cta .app-store-badge img{height:38px}.product-cta .google-play-badge img{height:51px}}
+@media(prefers-reduced-motion:reduce){.product-cta .download-badge{transition:none}}
