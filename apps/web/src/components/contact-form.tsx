@@ -15,8 +15,8 @@ function loadTurnstile(){
   }).catch((error)=>{script=undefined;throw error;});
   return script;
 }
-export function ContactForm({siteKey,apiOrigin,product}:{siteKey:string;apiOrigin:string;product?:string}) {
-  const [open,setOpen]=useState(false), [token,setToken]=useState(""),[state,setState]=useState<"idle"|"sending"|"ok"|"error">("idle");
+export function ContactForm({siteKey,apiOrigin,product,defaultOpen=false}:{siteKey:string;apiOrigin:string;product?:string;defaultOpen?:boolean}) {
+  const [open,setOpen]=useState(defaultOpen), [token,setToken]=useState(""),[state,setState]=useState<"idle"|"sending"|"ok"|"error">("idle");
   const node=useRef<HTMLDivElement>(null);
   const instance=useRef<{widget:Turnstile;id:string}|null>(null);
   const t=useTranslations("form");
