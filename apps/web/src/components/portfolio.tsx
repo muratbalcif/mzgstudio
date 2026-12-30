@@ -1,10 +1,9 @@
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { ArrowDown, ArrowRight, ArrowUpRight, Code2, Compass, Gamepad2, Layers3, Mail, Rocket, Smartphone, Workflow } from "lucide-react";
+import { ArrowDown, ArrowUpRight, Code2, Compass, Gamepad2, Layers3, Mail, Rocket, Smartphone, Workflow } from "lucide-react";
 import { websiteSettings } from "../data/publication";
 import { ContactForm } from "./contact-form";
 import { getProducts, publishedProducts } from "../data/products";
-import { contactEmail } from "../lib/site";
 import { categories, type Locale } from "../types/product";
 import { Badge, ButtonLink, Card, Mark, SectionHeader } from "./design";
 import { Entrance } from "./entrance";
@@ -133,8 +132,10 @@ export function Portfolio({ locale }: { locale: Locale }) {
 
       <section className="wrap contact" id="contact" aria-labelledby="contact-title">
         <div className="contact-panel">
-          <div><Mail size={24} aria-hidden /><SectionHeader id="contact-title" title={t("contactTitle")} description={t("contactText")} /></div>
-          <div className="contact-actions"><ButtonLink href={`mailto:${contactEmail}`}>{t("email")}<ArrowRight size={17} aria-hidden /></ButtonLink>{process.env.NEXT_PUBLIC_API_ORIGIN && process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && <ContactForm apiOrigin={process.env.NEXT_PUBLIC_API_ORIGIN} siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY}/>}</div>
+          <div className="contact-intro"><Mail size={24} aria-hidden /><SectionHeader id="contact-title" title={t("contactTitle")} description={t("contactText")} /></div>
+          {process.env.NEXT_PUBLIC_API_ORIGIN && process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY
+            ? <ContactForm apiOrigin={process.env.NEXT_PUBLIC_API_ORIGIN} siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY} defaultOpen />
+            : <p className="contact-unavailable">{locale === "tr" ? "İletişim formu şu anda kullanılamıyor. Lütfen daha sonra tekrar deneyin." : "The contact form is currently unavailable. Please try again later."}</p>}
         </div>
       </section>
     </main>
