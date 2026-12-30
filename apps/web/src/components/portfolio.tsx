@@ -44,7 +44,7 @@ export function Portfolio({ locale }: { locale: Locale }) {
         </div>
       </section>
 
-      <section className="wrap services-preview" aria-labelledby="client-services-title">
+      <section className="wrap services-preview" id="services" aria-labelledby="client-services-title">
         <div className="services-preview-heading">
           <div>
             <Badge>{t("services")}</Badge>
