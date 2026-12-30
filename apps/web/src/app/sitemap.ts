@@ -8,7 +8,8 @@ import { categories, locales } from "../types/product";
 export const dynamic = "force-static";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const paths = ["", "/legal", ...categories.map((category) => `/${category}`), ...publishedProducts.filter(({seo})=>!seo?.noindex).map(({ category, slug }) => `/${category}/${slug}`)];
+  const serviceSlugs = ["android-development", "mobile-modernization", "backend-integration", "technical-consulting"];
+  const paths = ["", "/legal", ...categories.map((category) => `/${category}`), ...serviceSlugs.map((slug) => `/services/${slug}`), ...publishedProducts.filter(({seo})=>!seo?.noindex).map(({ category, slug }) => `/${category}/${slug}`)];
   const legalPaths = legalProducts.flatMap(({ slug }) => legalKinds.filter((kind) => getLegalDocument(slug, kind)).map((kind) => ({
     path: `/legal/${slug}/${kind}`, lastModified: getLegalDocument(slug, kind)?.updated,
   })));
