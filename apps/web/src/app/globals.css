@@ -408,3 +408,9 @@ h3 { font-size: 21px; line-height: 1.2; letter-spacing: -.04em; font-weight: 700
 .product-cta .google-play-badge img{height:58px}
 @media(max-width:480px){.product-cta{padding:13px}.product-cta .store-actions{align-items:flex-start;gap:8px 10px}.product-cta .app-store-badge img{height:38px}.product-cta .google-play-badge img{height:51px}}
 @media(prefers-reduced-motion:reduce){.product-cta .download-badge{transition:none}}
+
+
+/* Featured product card signal */
+.product-featured-card{border-color:var(--accent)}
+.product-featured-label{position:absolute;z-index:2;top:13px;left:13px;display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid color-mix(in srgb,var(--accent) 30%,var(--line));border-radius:999px;background:var(--surface);color:var(--accent);font-size:.68rem;font-weight:800;letter-spacing:.07em;text-transform:uppercase;box-shadow:0 4px 14px #090b1418}
+.product-featured-label::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--signal)}

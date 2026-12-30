@@ -20,7 +20,8 @@ export function ProductArtwork({ product, preload = false, cover }: { preload?: 
 
 export function ProductCard({ product, locale }: { product: ProductPreview; locale: Locale }) {
   const t = useTranslations("catalog");
-  return <Card className="product">
+  return <Card className={`product${product.featured ? " product-featured-card" : ""}`}>
+    {product.featured && <span className="product-featured-label">{t("featured")}</span>}
     <ProductArtwork product={product} />
     <div className="product-body">
       <div><h3><Link className="product-name" href={`/${locale}/${product.category}/${product.slug}`}>{product.name}</Link></h3><p>{product.description[locale]}</p></div>
