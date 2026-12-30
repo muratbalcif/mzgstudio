@@ -1,6 +1,6 @@
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { ArrowDown, ArrowRight, ArrowUpRight, Code2, Gamepad2, Mail, Smartphone } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUpRight, Code2, Gamepad2, Mail, Smartphone, Workflow } from "lucide-react";
 import { websiteSettings } from "../data/publication";
 import { ContactForm } from "./contact-form";
 import { getProducts } from "../data/products";
@@ -12,7 +12,7 @@ import { ProductGrid } from "./products/ProductGrid";
 import { SiteFooter } from "./site-footer";
 import { SiteHeader } from "./site-header";
 
-const serviceIcons = [Smartphone, Gamepad2, Code2];
+const serviceIcons = [Smartphone, Workflow, Code2, Gamepad2];
 
 function HeroArtwork() {
   return <div className="hero-art" aria-hidden="true">
@@ -36,13 +36,31 @@ export function Portfolio({ locale }: { locale: Locale }) {
             <h1>{websiteSettings?.hero?.[locale] ?? <>{t("title")}<br/><strong>{t("highlight")}</strong></>}</h1>
             <p className="hero-copy">{t("intro")}</p>
             <div className="buttons">
-              <ButtonLink href="#work">{t("explore")}<ArrowDown size={17} aria-hidden /></ButtonLink>
-              <ButtonLink variant="secondary" href="#contact">{t("talk")}<ArrowUpRight size={16} aria-hidden /></ButtonLink>
+              <ButtonLink href="#contact">{t("talk")}<ArrowUpRight size={17} aria-hidden /></ButtonLink>
+              <ButtonLink variant="secondary" href="#work">{t("explore")}<ArrowDown size={16} aria-hidden /></ButtonLink>
             </div>
           </Entrance>
           <HeroArtwork />
         </div>
       </section>
+
+      <section className="wrap services-preview" aria-labelledby="client-services-title">
+        <div className="services-preview-heading">
+          <div>
+            <Badge>{t("services")}</Badge>
+            <h2 id="client-services-title">{t("serviceTitle")}</h2>
+            <p>{t("contactText")}</p>
+          </div>
+          <ButtonLink variant="secondary" href="#contact">{t("talk")}<ArrowUpRight size={16} aria-hidden /></ButtonLink>
+        </div>
+        <div className="services-grid">
+          {(websiteSettings?.services?.[locale]?.map((service) => [service.title, service.description] as const) ?? t.raw("offerings") as [string, string][]).map(([title, description], index) => {
+            const Icon = serviceIcons[index % serviceIcons.length];
+            return <Card key={title} className="service-card"><Icon size={24} aria-hidden /><h3>{title}</h3><p>{description}</p></Card>;
+          })}
+        </div>
+      </section>
+
       <div className="wrap work" id="work">
         {categories.map((category, index) => {
           const available = getProducts(category);
@@ -58,21 +76,27 @@ export function Portfolio({ locale }: { locale: Locale }) {
           </section>;
         })}
       </div>
+
       <section className="studio" id="studio" aria-labelledby="studio-title">
         <div className="wrap studio-inner">
-          <SectionHeader id="studio-title" label={t("about")} title={t("aboutTitle")} />
-          <p className="studio-copy">{t("aboutText")}</p>
+          <div>
+            <SectionHeader id="studio-title" label={t("about")} title={t("aboutTitle")} />
+            <p className="studio-copy">{t("aboutText")}</p>
+          </div>
+          <div className="experience-card">
+            <p className="badge">{locale === "tr" ? "KURUCUNUN DENEYİMİ" : "FOUNDER'S EXPERIENCE"}</p>
+            <h3>{locale === "tr" ? "Kurumsal mobil ürünlerden bağımsız dijital ürünlere." : "From enterprise mobile products to independent digital products."}</h3>
+            <p>{locale === "tr"
+              ? "Murat Balcı; mobil uygulama geliştirme, Android mühendisliği ve dijital ürün geliştirme alanlarında deneyim sahibidir. Kurumsal proje deneyimleri, gizlilik ve paylaşım izinleri çerçevesinde ele alınır."
+              : "Murat Balcı brings experience in mobile application development, Android engineering and digital product delivery. Enterprise project experience is presented only within confidentiality and reference permissions."}</p>
+            <ul>
+              <li>Android · Kotlin · Java · Jetpack Compose</li>
+              <li>React Native · Mobile Architecture · API Integration</li>
+            </ul>
+          </div>
         </div>
       </section>
-      <section className="wrap services" id="services" aria-labelledby="service-title">
-        <SectionHeader id="service-title" label={t("services")} title={t("serviceTitle")} />
-        <div className="services-grid">
-          {(websiteSettings?.services?.[locale]?.map((service) => [service.title, service.description] as const) ?? t.raw("offerings") as [string, string][]).map(([title, description], index) => {
-            const Icon = serviceIcons[index % serviceIcons.length];
-            return <Card key={title} className="service-card"><Icon size={24} aria-hidden /><h3>{title}</h3><p>{description}</p></Card>;
-          })}
-        </div>
-      </section>
+
       <section className="wrap contact" id="contact" aria-labelledby="contact-title">
         <div className="contact-panel">
           <div><Mail size={24} aria-hidden /><SectionHeader id="contact-title" title={t("contactTitle")} description={t("contactText")} /></div>
