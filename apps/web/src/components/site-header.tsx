@@ -55,6 +55,7 @@ export function SiteHeader({ locale, localePath = "" }: { locale: Locale; locale
         <a href={`${home}#services`}>{t("navServices")}</a>
         <a href={`${home}#work`}>{t("navProducts")}</a>
         <a href={`${home}#studio`}>{t("navStudio")}</a>
+        <Link href={`/${locale}/portfolio`}>{t("navPortfolio")}</Link>
       </nav>
       <div className="header-actions">
         <LanguageLinks locale={locale} localePath={localePath} />
@@ -66,7 +67,8 @@ export function SiteHeader({ locale, localePath = "" }: { locale: Locale; locale
       </div>
       <nav id="site-navigation" className="nav" data-open={open} aria-label={t("navigation")}>
         {categories.map((category) => <Link key={category} href={`/${locale}/${category}`} onClick={() => setOpen(false)}>{catalog(`categories.${category}`)}</Link>)}
-        {studioLinks.map((id, i) => <a key={id} href={`${home}#${id}`} onClick={() => setOpen(false)}>{id === "studio" ? t("navStudio") : t("navServices")}</a>)}
+        {studioLinks.map((id) => <a key={id} href={`${home}#${id}`} onClick={() => setOpen(false)}>{id === "studio" ? t("navStudio") : t("navServices")}</a>)}
+        <Link href={`/${locale}/portfolio`} onClick={() => setOpen(false)}>{t("navPortfolio")}</Link>
         <a className="mobile-contact" href={`${home}#contact`} onClick={() => setOpen(false)}>{t("contact")}</a>
       </nav>
     </div>
