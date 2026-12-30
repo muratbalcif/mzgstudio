@@ -88,7 +88,7 @@ function deployHook(env: Env) {
 async function trigger(env: Env, job: string) {
   const hook = deployHook(env);
   if (!hook) throw new Error("DEPLOY_HOOK_MISSING");
-  // Workers reject redirect:"manual"; "manual" leaves a redirect as a non-ok response.
+  // Workers reject redirect:"error"; "manual" leaves a redirect as a non-ok response.
   // A transport failure may be ambiguous: leave the job pending for reconciliation.
   const response = await fetch(hook, { method: "POST", signal: AbortSignal.timeout(10000), redirect: "manual" });
   if (!response.ok) {
@@ -158,7 +158,7 @@ export async function reconcile(env: Env, actor: string | null = null) {
   try {
     const url = new URL("/publication.json",env.WEB_ORIGIN);
     url.searchParams.set("check",id());
-    const response = await fetch(url,{cache:"no-store",redirect:"error",signal:AbortSignal.timeout(8000)});
+    const response = await fetch(url,{cache:"no-store",redirect:"manual",signal:AbortSignal.timeout(8000)});
     if (response.ok) published = await response.json();
   } catch { /* A failed poll cannot promote the candidate. */ }
   const status = published?.id === job.id ? "SUCCEEDED" : Date.now() - Date.parse(job.created_at) > 30*60*1000 ? "FAILED" : null;
