@@ -54,7 +54,7 @@ publicRoutes.post("/contact",async(c)=>{
   ]);
   if(env.RESEND_API_KEY && env.CONTACT_NOTIFY_TO && env.CONTACT_NOTIFY_FROM){
     c.executionCtx.waitUntil(fetch("https://api.resend.com/emails",{
-      method:"POST",redirect:"error",headers:{Authorization:`Bearer ${env.RESEND_API_KEY}`,"Content-Type":"application/json"},
+      method:"POST",redirect:"manual",headers:{Authorization:`Bearer ${env.RESEND_API_KEY}`,"Content-Type":"application/json"},
       body:JSON.stringify({from:env.CONTACT_NOTIFY_FROM,to:[env.CONTACT_NOTIFY_TO],subject:"New MZG Studio contact message",text:`A new message is available in the admin inbox. ${env.ADMIN_ORIGIN ?? ""}/#messages`}),
       signal:AbortSignal.timeout(8000),
     }).then(()=>undefined,()=>undefined));

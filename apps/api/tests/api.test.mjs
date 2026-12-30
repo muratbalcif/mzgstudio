@@ -38,7 +38,9 @@ beforeEach(()=>{
   sqlite.prepare("INSERT INTO admin_users VALUES (?,?,?,?,?,?)").run(actorId,"owner@example.test","OWNER",1,timestamp,timestamp);
   const kv=new Map();background=[];
   env={DB:binding(),APP_ENV:"production",API_HOST:"api.mzgstudio.com",ADMIN_ORIGIN:admin,WEB_ORIGIN:web,ACCESS_ISSUER:issuer,ACCESS_AUDIENCE:audience,RATE_LIMIT_SALT:"integration test salt",PUBLICATION_BUILD_TOKEN:"build-test-token",WEB_DEPLOY_HOOK:"https://api.cloudflare.com/client/v4/workers/builds/deploy_hooks/test",TURNSTILE_SECRET:"test",PUBLIC_CACHE:{get:(key)=>kv.get(key),put:(key,value)=>kv.set(key,JSON.parse(value))}};
-  vi.stubGlobal("fetch",vi.fn(async(url)=>{
+  vi.stubGlobal("fetch",vi.fn(async(url,init)=>{
+    // The Workers runtime throws on this value.
+    if(init?.redirect==="error")throw new TypeError("Invalid redirect value");
     if(String(url).includes("/cdn-cgi/access/certs"))return Response.json({keys:[jwk]});
     if(String(url).includes("turnstile"))return Response.json({success:true,hostname:"mzgstudio.com",action:"contact"});
     if(String(url).includes("deploy_hooks"))return Response.json({ok:true});
@@ -169,6 +171,29 @@ describe("admin and public APIs",()=>{
    expect(result.status).toBe(202);await Promise.all(background);
    expect(sqlite.prepare("SELECT status FROM store_sync_jobs").get().status).toBe("FAILED");
    expect(sqlite.prepare("SELECT external_id FROM store_listings").get().external_id).toBe("com.existing");
+ });
+ it("adds new store apps, links existing ones and publishes only them",async()=>{
+   const app=(trackId,trackName)=>({wrapperType:"software",artistId:6821360796,trackId,trackName,trackViewUrl:`https://apps.apple.com/tr/app/x/id${trackId}?uo=4`,description:"First line\nMore",genreIds:["6014"]});
+   const stores=globalThis.fetch.getMockImplementation();
+   globalThis.fetch.mockImplementation(async(url,init)=>String(url).includes("itunes.apple.com")?Response.json({results:[app(1,"Sample App : Tagline"),app(2,"Işık Oyunu"),app(3,"Gone")]}):stores(url,init));
+   const create=(payload)=>request("admin/products",{method:"POST",origin:admin,payload:{...sample,storeLinks:{},...payload}});
+   await create({slug:"sample-app",name:"Sample App",status:"COMING_SOON"});
+   await create({slug:"gone",name:"Gone",status:"ARCHIVED"});
+   await create({slug:"unrelated",name:"Unrelated",status:"PUBLISHED"});
+   sqlite.prepare("INSERT INTO publication_jobs VALUES (?,'SUCCEEDED',?,NULL,?,?,NULL,NULL)").run(actorId,JSON.stringify({products:[{slug:"live",name:"Live"}],legal:{},legalProductNames:{},settings:{},appAds:"",media:[]}),timestamp,timestamp);
+   const scan=async()=>{expect((await request("admin/stores/sync",{method:"POST",origin:admin})).status).toBe(202);await Promise.all(background);};
+   await scan();
+   expect(sqlite.prepare("SELECT slug,status FROM products ORDER BY slug").all().map((row)=>({...row}))).toEqual([
+     {slug:"gone",status:"ARCHIVED"},{slug:"isik-oyunu",status:"PUBLISHED"},{slug:"sample-app",status:"PUBLISHED"},{slug:"unrelated",status:"PUBLISHED"}]);
+   const job=sqlite.prepare("SELECT status,snapshot FROM publication_jobs WHERE id<>?").get(actorId);
+   expect(job.status).toBe("DEPLOYING");
+   expect(JSON.parse(job.snapshot).products.map((item)=>item.slug).sort()).toEqual(["isik-oyunu","live","sample-app"]);
+   await scan();
+   expect(sqlite.prepare("SELECT count(*) n FROM products").get().n).toBe(4);
+   const all=await (await request("admin/stores?from=&to=")).json();
+   expect(all.items).toHaveLength(2);
+   expect(all.items.some((item)=>item.payload.errors.includes("Gone: PRODUCT_ARCHIVED"))).toBe(true);
+   expect((await (await request("admin/stores?from=2000-01-01&to=2000-01-02")).json()).items).toEqual([]);
  });
  it("generates app-ads.txt from enabled, verified seller entries only",async()=>{
    await request("admin/products",{method:"POST",origin:admin,payload:{...sample,status:"PUBLISHED"}});
