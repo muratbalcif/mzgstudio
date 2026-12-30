@@ -140,7 +140,7 @@ describe("admin and public APIs",()=>{
    expect((await (await request("public/products",{auth:false})).json())).toEqual([]);
    expect((await request("build/snapshot",{auth:false})).status).toBe(404);
    expect((await (await request("admin/publications/reconcile",{method:"POST",origin:admin})).json()).status).toBe("deploying");
-   globalThis.fetch.mockImplementation(async()=>Response.json({id}));
+   globalThis.fetch.mockImplementation(async(_url,init)=>{if(init?.redirect==="error")throw new TypeError("Invalid redirect value");return Response.json({id});});
    expect((await (await request("admin/publications/reconcile",{method:"POST",origin:admin})).json()).status).toBe("SUCCEEDED");
    const b=await request("public/snapshot",{auth:false});
    expect(b.headers.get("etag")).toBe(`"${id}"`);
