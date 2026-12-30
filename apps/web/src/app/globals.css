@@ -414,3 +414,9 @@ h3 { font-size: 21px; line-height: 1.2; letter-spacing: -.04em; font-weight: 700
 .product-featured-card{border-color:var(--accent)}
 .product-featured-label{position:absolute;z-index:2;top:13px;left:13px;display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid color-mix(in srgb,var(--accent) 30%,var(--line));border-radius:999px;background:var(--surface);color:var(--accent);font-size:.68rem;font-weight:800;letter-spacing:.07em;text-transform:uppercase;box-shadow:0 4px 14px #090b1418}
 .product-featured-label::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--signal)}
+
+
+/* Product detail screenshot shortcut */
+.detail-gallery-link{width:fit-content;margin-top:13px;min-height:40px;padding-inline:13px;font-size:.82rem}
+.detail-gallery-link svg{flex:none}
+@media(max-width:480px){.detail-gallery-link{min-height:42px}}
