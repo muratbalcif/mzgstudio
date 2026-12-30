@@ -21,3 +21,4 @@ playwright-report/
 test-results/
 package-lock.json
 /apps/web/out/
+.DS_Store
