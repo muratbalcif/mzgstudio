@@ -1,4 +1,24 @@
 export const formMessages = {
-  en:{open:"Open contact form",name:"Name",email:"Email",subject:"Subject",message:"Message",send:"Send message",sending:"Sending…",ok:"Message received.",error:"The message could not be sent. Try again or use the support email."},
-  tr:{open:"İletişim formunu aç",name:"Ad",email:"E-posta",subject:"Konu",message:"Mesaj",send:"Mesaj gönder",sending:"Gönderiliyor…",ok:"Mesajınız alındı.",error:"Mesaj gönderilemedi. Tekrar deneyin veya destek e-postasını kullanın."},
+  en: {
+    open: "Open project inquiry form",
+    name: "Name",
+    email: "Work email",
+    subject: "Project subject",
+    message: "Tell us about your project",
+    send: "Send project inquiry",
+    sending: "Sending…",
+    ok: "Thank you. Your inquiry has been received.",
+    error: "Your inquiry could not be sent. Please try again or email us directly.",
+  },
+  tr: {
+    open: "Proje talep formunu aç",
+    name: "Adınız soyadınız",
+    email: "İş e-postanız",
+    subject: "Proje konusu",
+    message: "Projenizi anlatın",
+    send: "Proje talebini gönder",
+    sending: "Gönderiliyor…",
+    ok: "Teşekkürler. Talebiniz bize ulaştı.",
+    error: "Talebiniz gönderilemedi. Lütfen tekrar deneyin veya doğrudan e-posta gönderin.",
+  },
 };
