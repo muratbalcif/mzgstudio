@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { id, now, type Env } from "./env";
-import { list, mutate, unpack, type Api, type Row } from "./repository";
+import { audit, list, mutate, unpack, type Api, type Row } from "./repository";
+import type { Actor } from "./security";
 
 export const publicationRoutes = new Hono<Api>();
 
@@ -87,8 +88,9 @@ function deployHook(env: Env) {
 async function trigger(env: Env, job: string) {
   const hook = deployHook(env);
   if (!hook) throw new Error("DEPLOY_HOOK_MISSING");
+  // Workers reject redirect:"manual"; "manual" leaves a redirect as a non-ok response.
   // A transport failure may be ambiguous: leave the job pending for reconciliation.
-  const response = await fetch(hook, { method: "POST", signal: AbortSignal.timeout(10000), redirect: "error" });
+  const response = await fetch(hook, { method: "POST", signal: AbortSignal.timeout(10000), redirect: "manual" });
   if (!response.ok) {
     await env.DB.prepare("UPDATE publication_jobs SET status='FAILED',message=?,updated_at=? WHERE id=? AND status='PENDING'").bind(`Workers Builds hook HTTP ${response.status}`,now(),job).run();
     throw new Error("DEPLOY_HOOK_FAILED");
@@ -102,17 +104,38 @@ publicationRoutes.get("/preview", async (c) => {
   try { return c.json({ changes: changes(await snapshot(c.env), await activeSnapshot(c.env)) }); }
   catch (error) { return c.json({ error: error instanceof Error ? error.message : "PREVIEW_FAILED" }, 409); }
 });
-publicationRoutes.post("/", async (c) => {
-  if (!deployHook(c.env)) return c.json({error:"DEPLOY_HOOK_MISSING"},503);
+/** The live content with only the given products replaced, so unrelated unpublished edits stay unpublished. */
+export function onlyProducts(next: Content, { id: _id, ...prior }: Snapshot, slugs: Set<string>): Content {
+  const products = next.products.filter((row) => slugs.has(String(row.slug)));
+  const used = new Set(products.flatMap((row) => [row.iconAsset, row.coverAsset, ...(Array.isArray(row.screenshotAssets) ? row.screenshotAssets : [])]));
+  const live = new Set(prior.media.map((item) => item.id));
+  return {
+    ...prior,
+    products: [...prior.products.filter((row) => !slugs.has(String(row.slug))), ...products],
+    media: [...prior.media, ...next.media.filter((item) => used.has(item.id) && !live.has(item.id))],
+  };
+}
+
+export async function publish(env: Env, actor: Actor, slugs?: Set<string>): Promise<{ id?: string; error?: string }> {
+  if (!deployHook(env)) return { error: "DEPLOY_HOOK_MISSING" };
   const job = id();
-  const data = await snapshot(c.env);
-  const prior = await activeSnapshot(c.env);
+  const full = await snapshot(env);
+  const prior = await activeSnapshot(env);
+  const data = slugs && prior ? onlyProducts(full, prior, slugs) : full;
   const diff = changes(data, prior);
-  if (prior && !diff.length) return c.json({error:"NO_CHANGES"},409);
-  await mutate(c,"publications","publish",job,[c.env.DB.prepare("INSERT INTO publication_jobs (id,status,snapshot,previous_id,created_at,updated_at,changes) VALUES (?,'PENDING',?,?,?,?,?)")
-    .bind(job,JSON.stringify(data),prior?.id ?? null,now(),now(),JSON.stringify(diff))]);
-  try { await trigger(c.env,job); } catch { return c.json({error:"DEPLOY_HOOK_FAILED",id:job},502); }
-  return c.json({id:job},202);
+  if (prior && !diff.length) return { error: "NO_CHANGES" };
+  await env.DB.batch([
+    env.DB.prepare("INSERT INTO publication_jobs (id,status,snapshot,previous_id,created_at,updated_at,changes) VALUES (?,'PENDING',?,?,?,?,?)")
+      .bind(job,JSON.stringify(data),prior?.id ?? null,now(),now(),JSON.stringify(diff)),
+    audit(env.DB,actor,"publish","publications",job),
+  ]);
+  try { await trigger(env,job); } catch { return { id: job, error: "DEPLOY_HOOK_FAILED" }; }
+  return { id: job };
+}
+
+publicationRoutes.post("/", async (c) => {
+  const result = await publish(c.env,c.get("actor"));
+  return c.json(result, !result.error ? 202 : result.error === "NO_CHANGES" ? 409 : result.error === "DEPLOY_HOOK_MISSING" ? 503 : 502);
 });
 publicationRoutes.post("/:id/retry", async (c) => {
   if (!deployHook(c.env)) return c.json({error:"DEPLOY_HOOK_MISSING"},503);

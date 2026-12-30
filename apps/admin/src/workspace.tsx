@@ -95,7 +95,8 @@ export function Workspace(props:Props){
   const {section,t,role,notify,dirty}=props;
   const query=useQueryClient();
   const [q,setQ]=useState(""),[page,setPage]=useState(1),[filter,setFilter]=useState(""),[sort,setSort]=useState(""),[edit,setEdit]=useState<Row|null>(null),[drag,setDrag]=useState("");
-  const [from,setFrom]=useState(new Date(Date.now()-30*86400000).toISOString().slice(0,10)),[to,setTo]=useState(new Date().toISOString().slice(0,10));
+  // Store scans show their whole history until a date is chosen.
+  const [from,setFrom]=useState(section==="stores"?"":new Date(Date.now()-30*86400000).toISOString().slice(0,10)),[to,setTo]=useState(section==="stores"?"":new Date().toISOString().slice(0,10));
   const [upload,setUpload]=useState(0);
   const [checked,setChecked]=useState<string[]>([]);
   const category=categories.find((value)=>value===section);
@@ -148,10 +149,21 @@ export function Workspace(props:Props){
     {edit&&<Form key={text(edit.id)} fields={[{key:"en",label:"Alt EN"},{key:"tr",label:"Alt TR"}]} t={t} value={edit.alt as Row} dirty={dirty} submit={v=>action(`media/${edit.id}`,"PUT",v)}/>}
     <div className="media-grid">{items.map(item=><article key={text(item.id)}><a href={path(`media/${item.id}/file`)}><img loading="lazy" alt={text((item.alt as Row)?.[props.locale]||item.name)} src={path(`media/${item.id}/file`)}/></a><p>{text(item.name)}</p><small>{text(item.width)} × {text(item.height)} · {text(item.folder)}</small><div className="toolbar"><Button onClick={()=>{void navigator.clipboard.writeText(text(item.id)).then(()=>notify(t.success));}}>ID</Button>{write&&<Button onClick={()=>setEdit(item)}>{t.edit}</Button>}{write&&confirm(t.delete,()=>action(`media/${item.id}`,"DELETE"))}</div></article>)}</div>{!items.length&&<p>{t.empty}</p>}
   </Panel>;
-  if(key==="stores")return <Panel title={t.stores}>
-    {operate&&confirm(t.retry,()=>action("stores/sync"))}
+  if(key==="stores"){
+    const tr=props.locale==="tr", scan=tr?"Mağazaları tara":"Scan stores";
+    return <Panel title={t.stores}>
+    {operate&&<Confirm trigger={<Button className="primary">{scan}</Button>} title={scan} cancel={t.cancel} confirm={scan} onConfirm={()=>action("stores/sync")}
+      description={tr?"Google Play ve App Store taranır. Yeni bulunan uygulamalar eklenir ve sitede yayınlanır.":"Scans Google Play and the App Store. Newly found apps are added and published on the site."}/>}
     <Table items={rows(data.listings)} cols={[["store",t.stores],["external_id","ID"],["updated_at",t.from]]} empty={t.empty}/>
+    <h3>{tr?"Tarama geçmişi":"Scan history"}</h3>
+    <div className="toolbar"><label>{t.from}<input type="date" value={from} max={to||undefined} onChange={e=>setFrom(e.target.value)}/></label><label>{t.to}<input type="date" value={to} min={from||undefined} onChange={e=>setTo(e.target.value)}/></label>
+      <select aria-label={t.status} value={filter} onChange={e=>setFilter(e.target.value)}><option value="">{t.status}</option>{["RUNNING","READY","PARTIAL","FAILED"].map(v=><option key={v}>{v}</option>)}</select>
+      {(from||to||filter)&&<Button onClick={()=>{setFrom("");setTo("");setFilter("");}}>{tr?"Temizle":"Clear"}</Button>}</div>
+    {!items.length&&<p className="empty">{t.empty}</p>}
     {items.map(job=><details key={text(job.id)}><summary>{text(job.created_at)} · {text(job.status)}</summary>
+      {rows((job.payload as Row)?.added).map(item=><p key={text(item.store)+text(item.slug)}>{item.created?(tr?"Eklendi":"Added"):(tr?"Mevcut ürüne bağlandı":"Linked to existing product")}: <strong>{text(item.name)}</strong> · {text(item.store)}</p>)}
+      {text(((job.payload as Row)?.publication as Row)?.id)&&!((job.payload as Row).publication as Row).error&&<p>{tr?"Site yayını başlatıldı; durumu Yayınlar sayfasında.":"Site publication started; follow it on the Publications page."}</p>}
+      {((job.payload as Row)?.errors as string[]|undefined)?.map((line,index)=><p key={index} role="alert">{line}</p>)}
       {rows((job.payload as Row)?.results).map(result=>{
         const key=text(job.id)+text(result.externalId);
         return <article key={key}><strong>{text(result.name)}</strong><p>{text(result.description).slice(0,300)}</p>
@@ -159,7 +171,7 @@ export function Workspace(props:Props){
             {(["applyUrl","importMedia"] as const).map((option)=><label className="check" key={option}><input type="checkbox" checked={!!storeOptions[key]?.[option]} onChange={e=>setStoreOptions({...storeOptions,[key]:{...storeOptions[key],[option]:e.target.checked}})}/>{option==="applyUrl"?(props.locale==="tr"?"Mağaza bağlantısını güncelle":"Update store link"):(props.locale==="tr"?"Mağaza görsellerini içe aktar":"Import store images")}</label>)}
             <Button disabled={!links[key]} onClick={()=>action(`stores/${job.id}/apply`,"POST",{store:result.store,externalId:result.externalId,productId:links[key],...storeOptions[key]})}>{t.apply}</Button></div>}
         </article>;})}</details>)}
-  </Panel>;
+  </Panel>;}
   if(key==="ads"){
     const networkFields:Field[]=[{key:"name"},{key:"domain"},{key:"enabled",type:"checkbox"}];
     const sellerFields:Field[]=[{key:"networkId",options:rows(data.networks).map(v=>text(v.id))},{key:"domain"},{key:"publisherId"},{key:"relationship",options:["DIRECT","RESELLER"]},{key:"certification"},{key:"enabled",type:"checkbox"},{key:"verified",type:"checkbox"}];
