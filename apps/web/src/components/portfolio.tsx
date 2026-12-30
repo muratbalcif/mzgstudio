@@ -13,6 +13,7 @@ import { SiteFooter } from "./site-footer";
 import { SiteHeader } from "./site-header";
 
 const serviceIcons = [Smartphone, Workflow, Code2, Gamepad2];
+const serviceSlugs = ["android-development", "mobile-modernization", "backend-integration", "technical-consulting"];
 
 function HeroArtwork() {
   return <div className="hero-art" aria-hidden="true">
@@ -56,7 +57,7 @@ export function Portfolio({ locale }: { locale: Locale }) {
         <div className="services-grid">
           {(websiteSettings?.services?.[locale]?.map((service) => [service.title, service.description] as const) ?? t.raw("offerings") as [string, string][]).map(([title, description], index) => {
             const Icon = serviceIcons[index % serviceIcons.length];
-            return <Card key={title} className="service-card"><Icon size={24} aria-hidden /><h3>{title}</h3><p>{description}</p></Card>;
+            return <Card key={title} className="service-card"><Icon size={24} aria-hidden /><h3><Link href={`/${locale}/services/${serviceSlugs[index]}`}>{title}<ArrowUpRight size={15} aria-hidden /></Link></h3><p>{description}</p></Card>;
           })}
         </div>
       </section>
