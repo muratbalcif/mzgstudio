@@ -428,3 +428,9 @@ h3 { font-size: 21px; line-height: 1.2; letter-spacing: -.04em; font-weight: 700
 .featured-showcase .product-body{min-height:112px;padding:19px}
 @media(max-width:760px){.featured-showcase{padding-top:42px}.featured-showcase-heading{align-items:flex-start;flex-direction:column}.featured-showcase>.products{grid-template-columns:repeat(2,minmax(0,1fr))}.featured-showcase .product-art{height:165px}}
 @media(max-width:480px){.featured-showcase>.products{grid-template-columns:1fr}.featured-showcase .product-art{height:185px}.featured-showcase .product-body{min-height:0;padding:15px}}
+
+
+/* Product detail screenshot shortcut */
+.detail-gallery-link{width:fit-content;margin-top:13px;min-height:40px;padding-inline:13px;font-size:.82rem}
+.detail-gallery-link svg{flex:none}
+@media(max-width:480px){.detail-gallery-link{min-height:42px}}

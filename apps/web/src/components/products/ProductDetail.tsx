@@ -1,6 +1,6 @@
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { ArrowLeft, ExternalLink, Mail } from "lucide-react";
+import { ArrowLeft, ExternalLink, Images, Mail } from "lucide-react";
 import { ContactForm } from "../contact-form";
 import { getLegalDocument } from "../../data/legal";
 import { legalKinds } from "../../data/legal/types";
@@ -41,6 +41,7 @@ export function ProductDetail({ product, locale }: { product: Product; locale: L
             {product.website && <ButtonLink data-event="website" href={product.website} variant="secondary">{t("website")}<ExternalLink size={15} aria-hidden /></ButtonLink>}
           </div>
         </div>}
+        {product.screenshots.length > 0 && <a className="button button-secondary detail-gallery-link" href="#screenshots"><Images size={16} aria-hidden />{t("viewScreenshots")}</a>}
       </div>
       <Card className="detail-art"><ProductArtwork product={product} cover={product.cover} preload /></Card>
     </section>
