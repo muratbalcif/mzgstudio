@@ -335,3 +335,15 @@ h3 { font-size: 21px; line-height: 1.2; letter-spacing: -.04em; font-weight: 700
 .service-related{display:flex;flex-wrap:wrap;gap:12px 24px;margin-top:35px;padding-top:22px;border-top:1px solid var(--line)}
 .service-related a{display:inline-flex;align-items:center;gap:5px;color:var(--muted);font-size:13px;font-weight:600}
 @media(max-width:760px){.service-hero{grid-template-columns:1fr;gap:28px;padding:38px 0 45px}.service-symbol{min-height:170px}.service-deliverables{grid-template-columns:1fr}.service-steps{grid-template-columns:1fr}.service-cta{align-items:flex-start;flex-direction:column;padding:24px}.service-section{padding-top:48px}}
+
+
+/* Product detail storytelling */
+.detail-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:34px}
+.detail-facts>div{min-width:0;padding:17px 18px;border:1px solid var(--line);border-radius:var(--control-radius);background:var(--surface)}
+.detail-facts dt{margin-bottom:7px;color:var(--muted);font-size:.72rem;font-weight:750;letter-spacing:.1em;text-transform:uppercase}
+.detail-facts dd{font-size:.95rem;font-weight:650;overflow-wrap:anywhere}
+.detail-intro{max-width:850px;padding:30px 0 8px;margin-top:32px;border-top:1px solid var(--line)}
+.detail-kicker{margin-bottom:10px;color:var(--accent);font-size:.72rem;font-weight:800;letter-spacing:.13em;text-transform:uppercase}
+.detail-intro h2{margin-bottom:12px;font-size:clamp(1.65rem,3vw,2.5rem);letter-spacing:-.04em}
+.detail-intro>p:last-child{max-width:760px;color:var(--muted);font-size:1.05rem;line-height:1.75}
+@media(max-width:600px){.detail-facts{grid-template-columns:1fr;gap:8px}.detail-facts>div{padding:13px 15px}.detail-intro{padding-top:23px}}
