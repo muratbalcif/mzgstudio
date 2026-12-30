@@ -180,11 +180,37 @@ export function Workspace(props:Props){
     {["networks","sellers"].map(kind=><Table key={kind} items={rows(data[kind])} cols={kind==="networks"?[["name",t.ads],["domain","Domain"],["id","ID"]]:[["domain","Domain"],["publisher_id","Publisher"],["relationship",t.status]]} empty={t.empty} action={operate?item=><><Button onClick={()=>setEdit({...item,kind})}>{t.edit}</Button>{confirm(t.delete,()=>action(`ads/${kind}/${item.id}`,"DELETE"))}</>:undefined}/>)}
     <AppAdsEditor value={text(data.preview)} editable={operate} {...{ t, notify }} locale={props.locale} dirty={dirty}/></Panel>;
   }
-  if(key==="messages")return <Panel title={t.messages}><div className="toolbar"><input aria-label={t.search} placeholder={t.search} value={q} onChange={e=>setQ(e.target.value)}/><select aria-label={t.status} value={filter} onChange={e=>setFilter(e.target.value)}><option value="">—</option>{["NEW","IN_PROGRESS","RESOLVED","ARCHIVED"].map(v=><option key={v}>{v}</option>)}</select></div>
-    {edit&&<article><h3>{text(edit.subject)}</h3><p>{text(edit.name)} · {text(edit.email)}</p><pre>{text(edit.message)}</pre><Form key={text(edit.id)} fields={[{key:"status",options:["NEW","IN_PROGRESS","RESOLVED","ARCHIVED"]},{key:"note",type:"textarea"}]} value={edit} t={t} dirty={dirty} submit={v=>action(`messages/${edit.id}`,"PUT",v)}/></article>}
-    <Table items={items} cols={[["subject",t.messages],["email","Email"],["status",t.status]]} empty={t.empty} action={item=><><Button onClick={()=>setEdit(item)}>{t.preview}</Button>{operate&&confirm(t.delete,()=>action(`messages/${item.id}`,"DELETE"))}</>}/>
-    <div className="toolbar"><Button disabled={page<2} onClick={()=>setPage(page-1)}>{t.previous}</Button><Button disabled={items.length<30} onClick={()=>setPage(page+1)}>{t.next}</Button></div>
-  </Panel>;
+  if(key==="messages")return <section className="messages-workspace">
+    <div className="messages-toolbar">
+      <div className="messages-search"><input aria-label={t.search} placeholder={props.locale==="tr"?"Konu, ad veya e-posta ara":"Search subject, name or email"} value={q} onChange={e=>{setQ(e.target.value);setPage(1);}}/><select aria-label={t.status} value={filter} onChange={e=>{setFilter(e.target.value);setPage(1);}}><option value="">{props.locale==="tr"?"Tüm durumlar":"All statuses"}</option>{["NEW","IN_PROGRESS","RESOLVED","ARCHIVED"].map(v=><option key={v}>{v}</option>)}</select></div>
+      <div className="messages-total"><strong>{data.total ?? items.length}</strong><span>{props.locale==="tr"?"mesaj":"messages"}</span></div>
+    </div>
+    <div className="messages-layout">
+      <div className="messages-list" aria-label={t.messages}>
+        {items.length===0?<div className="messages-empty"><Mail size={26}/><strong>{props.locale==="tr"?"Mesaj bulunamadı":"No messages found"}</strong><span>{props.locale==="tr"?"Arama veya filtre kriterlerini değiştirebilirsiniz.":"Try changing your search or filters."}</span></div>:items.map(item=>{
+          const selected=text(edit?.id)===text(item.id);
+          const date=item.created_at?new Date(String(item.created_at)):null;
+          const dateLabel=date&&!Number.isNaN(date.getTime())?new Intl.DateTimeFormat(props.locale==="tr"?"tr-TR":"en-US",{dateStyle:"medium",timeStyle:"short"}).format(date):"";
+          return <button type="button" className={selected?"message-item selected":"message-item"} key={text(item.id)} aria-pressed={selected} onClick={()=>setEdit(item)}>
+            <span className="message-item-top"><strong>{text(item.subject)|| (props.locale==="tr"?"Konu yok":"No subject")}</strong><span className={`message-status status-${text(item.status).toLowerCase()}`}>{text(item.status)}</span></span>
+            <span className="message-sender">{text(item.name)} · {text(item.email)}</span>
+            <span className="message-excerpt">{text(item.message)}</span>
+            <span className="message-date">{dateLabel}</span>
+          </button>;
+        })}
+        <div className="messages-pagination"><Button disabled={page<2} onClick={()=>setPage(page-1)}>{t.previous}</Button><span>{props.locale==="tr"?`Sayfa ${page}`:`Page ${page}`}</span><Button disabled={items.length<30} onClick={()=>setPage(page+1)}>{t.next}</Button></div>
+      </div>
+      <div className="message-detail">
+        {edit?<>
+          <div className="message-detail-heading"><div><span className="message-eyebrow">{props.locale==="tr"?"MESAJ DETAYI":"MESSAGE DETAILS"}</span><h2>{text(edit.subject)||"—"}</h2></div><span className={`message-status status-${text(edit.status).toLowerCase()}`}>{text(edit.status)}</span></div>
+          <div className="message-sender-card"><span className="message-avatar">{text(edit.name).trim().charAt(0).toUpperCase()||"?"}</span><div><strong>{text(edit.name)}</strong><a href={`mailto:${encodeURIComponent(text(edit.email))}?subject=${encodeURIComponent("Re: "+text(edit.subject))}`}>{text(edit.email)}</a></div></div>
+          <div className="message-body"><span>{props.locale==="tr"?"GELEN MESAJ":"INCOMING MESSAGE"}</span><p>{text(edit.message)}</p></div>
+          <div className="message-management"><h3>{props.locale==="tr"?"Mesajı yönet":"Manage message"}</h3><Form key={text(edit.id)} fields={[{key:"status",label:props.locale==="tr"?"Durum":"Status",options:["NEW","IN_PROGRESS","RESOLVED","ARCHIVED"]},{key:"note",label:props.locale==="tr"?"Dahili not":"Internal note",type:"textarea"}]} value={edit} t={t} dirty={dirty} submit={v=>action(`messages/${edit.id}`,"PUT",v)}/></div>
+          <div className="message-detail-actions"><a className="mzg-button primary" href={`mailto:${encodeURIComponent(text(edit.email))}?subject=${encodeURIComponent("Re: "+text(edit.subject))}`}>{props.locale==="tr"?"E-posta ile yanıtla":"Reply by email"}</a>{operate&&confirm(t.delete,()=>action(`messages/${edit.id}`,"DELETE"))}</div>
+        </>:<div className="messages-empty detail-empty"><Mail size={30}/><strong>{props.locale==="tr"?"Bir mesaj seçin":"Select a message"}</strong><span>{props.locale==="tr"?"Mesajın içeriğini ve yönetim seçeneklerini burada görüntüleyin.":"View the message and its management options here."}</span></div>}
+      </div>
+    </div>
+  </section>;
   if(key==="analytics")return <Panel title={t.analytics}><div className="toolbar"><label>{t.from}<input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label><label>{t.to}<input type="date" value={to} onChange={e=>setTo(e.target.value)}/></label><select aria-label={props.locale==="tr"?"Aralık":"Interval"} value={group} onChange={e=>setGroup(e.target.value)}>
       <option value="day">{props.locale==="tr"?"Günlük":"Daily"}</option><option value="week">{props.locale==="tr"?"Haftalık":"Weekly"}</option><option value="month">{props.locale==="tr"?"Aylık":"Monthly"}</option>
     </select><Button asChild><a href={path(`analytics?${range}&format=csv`)}>CSV</a></Button></div>
