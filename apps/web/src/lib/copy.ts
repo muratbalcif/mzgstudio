@@ -1,7 +1,7 @@
 export const copy = {
   en: {
     navigation: "Main navigation", languages: "Language", openMenu: "Open menu", closeMenu: "Close menu", lightTheme: "Switch to light theme", darkTheme: "Switch to dark theme",
-    nav: ["Work", "Studio", "Services"], skip: "Skip to content", contact: "Contact",
+    nav: ["Work", "Studio", "Services"], navServices: "Services", navProducts: "Products", navStudio: "Studio", skip: "Skip to content", contact: "Contact",
     eyebrow: "INDEPENDENT TECHNOLOGY STUDIO", title: "Mobile products.", highlight: "Built with engineering precision.",
     intro: "From new mobile applications to modernization and engineering support, MZG Studio helps businesses turn product goals into reliable software.",
     explore: "Explore our products", talk: "Start a project", work: "SELECTED PRODUCTS",
@@ -24,7 +24,7 @@ export const copy = {
   },
   tr: {
     navigation: "Ana menü", languages: "Dil", openMenu: "Menüyü aç", closeMenu: "Menüyü kapat", lightTheme: "Açık temaya geç", darkTheme: "Koyu temaya geç",
-    nav: ["Ürünler", "Stüdyo", "Hizmetler"], skip: "İçeriğe geç", contact: "İletişim",
+    nav: ["Ürünler", "Stüdyo", "Hizmetler"], navServices: "Hizmetler", navProducts: "Ürünler", navStudio: "Stüdyo", skip: "İçeriğe geç", contact: "İletişim",
     eyebrow: "BAĞIMSIZ TEKNOLOJİ STÜDYOSU", title: "Mobil ürünler.", highlight: "Sağlam mühendislikle.",
     intro: "Yeni mobil uygulamalardan modernizasyona ve teknik ekip desteğine kadar, MZG Studio işletmelerin ürün hedeflerini güvenilir yazılımlara dönüştürmesine yardımcı olur.",
     explore: "Ürünlerimizi keşfedin", talk: "Proje başlat", work: "SEÇİLİ ÜRÜNLER",
