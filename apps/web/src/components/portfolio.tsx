@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowDown, ArrowRight, ArrowUpRight, Code2, Compass, Gamepad2, Layers3, Mail, Rocket, Smartphone, Workflow } from "lucide-react";
 import { websiteSettings } from "../data/publication";
 import { ContactForm } from "./contact-form";
-import { getProducts } from "../data/products";
+import { getProducts, publishedProducts } from "../data/products";
 import { contactEmail } from "../lib/site";
 import { categories, type Locale } from "../types/product";
 import { Badge, ButtonLink, Card, Mark, SectionHeader } from "./design";
@@ -84,11 +84,22 @@ export function Portfolio({ locale }: { locale: Locale }) {
         </ol>
       </section>
 
+      <section className="wrap featured-showcase" aria-labelledby="featured-showcase-title">
+        <div className="featured-showcase-heading">
+          <div>
+            <Badge>{catalog("featured")}</Badge>
+            <h2 id="featured-showcase-title">{t("featuredTitle")}</h2>
+            <p>{t("featuredIntro")}</p>
+          </div>
+          <Link className="button button-secondary" href={`/${locale}/portfolio`}>{t("allProducts")}<ArrowUpRight size={16} aria-hidden /></Link>
+        </div>
+        <ProductGrid products={publishedProducts.filter((product) => product.featured)} locale={locale} />
+      </section>
+
       <div className="wrap work" id="work">
         {categories.map((category, index) => {
           const available = getProducts(category);
-          const featured = available.filter((product) => product.featured);
-          const preview = [...featured, ...available.filter((product) => !product.featured)].slice(0, 3);
+          const preview = available.filter((product) => !product.featured).slice(0, 3);
           const [title, description] = (t.raw(category === "apps" ? "mobile" : category) as [string, string]);
           return <section key={category} className="work-section" aria-labelledby={category}>
             <div className="work-heading">
