@@ -41,7 +41,6 @@ export function SiteHeader({ locale, localePath = "" }: { locale: Locale; locale
   const menuButton = useRef<HTMLButtonElement>(null);
   const t = useTranslations("common");
   const catalog = useTranslations("catalog");
-
   const home = localePath ? `/${locale}` : "";
 
   return <header className="site-header" id="top" onKeyDown={(event) => {
@@ -52,6 +51,11 @@ export function SiteHeader({ locale, localePath = "" }: { locale: Locale; locale
   }}>
     <div className="wrap header-inner">
       <Brand href={home || "#top"} />
+      <nav className="primary-nav" aria-label={t("navigation")}>
+        <a href={`${home}#services`}>{t("navServices")}</a>
+        <a href={`${home}#work`}>{t("navProducts")}</a>
+        <a href={`${home}#studio`}>{t("navStudio")}</a>
+      </nav>
       <div className="header-actions">
         <LanguageLinks locale={locale} localePath={localePath} />
         <ThemeToggle />
@@ -61,8 +65,8 @@ export function SiteHeader({ locale, localePath = "" }: { locale: Locale; locale
         <ButtonLink variant="secondary" className="header-contact" href={`${home}#contact`}>{t("contact")}<ArrowUpRight size={15} aria-hidden /></ButtonLink>
       </div>
       <nav id="site-navigation" className="nav" data-open={open} aria-label={t("navigation")}>
-        {categories.map((category) => <Link key={category} href={`/${locale}/${category}`} aria-current={localePath === `/${category}` ? "page" : localePath.startsWith(`/${category}/`) ? "location" : undefined} onClick={() => setOpen(false)}>{catalog(`categories.${category}`)}</Link>)}
-        {studioLinks.map((id, i) => <a key={id} href={`${home}#${id}`} onClick={() => setOpen(false)}>{(t.raw("nav") as string[])[i + 1]}</a>)}
+        {categories.map((category) => <Link key={category} href={`/${locale}/${category}`} onClick={() => setOpen(false)}>{catalog(`categories.${category}`)}</Link>)}
+        {studioLinks.map((id, i) => <a key={id} href={`${home}#${id}`} onClick={() => setOpen(false)}>{id === "studio" ? t("navStudio") : t("navServices")}</a>)}
         <a className="mobile-contact" href={`${home}#contact`} onClick={() => setOpen(false)}>{t("contact")}</a>
       </nav>
     </div>
