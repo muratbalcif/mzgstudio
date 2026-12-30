@@ -1,6 +1,6 @@
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { ArrowDown, ArrowRight, ArrowUpRight, Code2, Gamepad2, Mail, Smartphone, Workflow } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUpRight, Code2, Compass, Gamepad2, Layers3, Mail, Rocket, Smartphone, Workflow } from "lucide-react";
 import { websiteSettings } from "../data/publication";
 import { ContactForm } from "./contact-form";
 import { getProducts } from "../data/products";
@@ -14,6 +14,7 @@ import { SiteHeader } from "./site-header";
 
 const serviceIcons = [Smartphone, Workflow, Code2, Gamepad2];
 const serviceSlugs = ["android-development", "mobile-modernization", "backend-integration", "technical-consulting"];
+const processIcons = [Compass, Layers3, Rocket];
 
 function HeroArtwork() {
   return <div className="hero-art" aria-hidden="true">
@@ -60,6 +61,27 @@ export function Portfolio({ locale }: { locale: Locale }) {
             return <Card key={title} className="service-card"><Icon size={24} aria-hidden /><h3><Link href={`/${locale}/services/${serviceSlugs[index]}`}>{title}<ArrowUpRight size={15} aria-hidden /></Link></h3><p>{description}</p></Card>;
           })}
         </div>
+      </section>
+
+      <section className="wrap process-preview" aria-labelledby="process-title">
+        <div className="process-heading">
+          <div>
+            <Badge>{t("process")}</Badge>
+            <h2 id="process-title">{t("processTitle")}</h2>
+            <p>{t("processIntro")}</p>
+          </div>
+          <ButtonLink variant="secondary" href="#contact">{t("talk")}<ArrowUpRight size={16} aria-hidden /></ButtonLink>
+        </div>
+        <ol className="process-steps">
+          {(t.raw("processSteps") as [string, string, string][]).map(([number, title, description], index) => {
+            const Icon = processIcons[index];
+            return <li className="process-step" key={number}>
+              <div className="process-step-top"><span>{number}</span><Icon size={22} aria-hidden /></div>
+              <h3>{title}</h3>
+              <p>{description}</p>
+            </li>;
+          })}
+        </ol>
       </section>
 
       <div className="wrap work" id="work">
