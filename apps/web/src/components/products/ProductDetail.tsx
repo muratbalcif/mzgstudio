@@ -40,7 +40,16 @@ export function ProductDetail({ product, locale }: { product: Product; locale: L
       </div>
       <Card className="detail-art"><ProductArtwork product={product} cover={product.cover} preload /></Card>
     </section>
-    {product.longDescription?.[locale] && <p className="detail-section">{product.longDescription[locale]}</p>}
+    <dl className="detail-facts" aria-label={t("productOverview")}>
+      <div><dt>{t("productType")}</dt><dd>{t(`categories.${product.category}`)}</dd></div>
+      {product.platforms.length > 0 && <div><dt>{t("platforms")}</dt><dd>{product.platforms.map((platform) => platformNames[platform]).join(" · ")}</dd></div>}
+      <div><dt>{t("availability")}</dt><dd>{product.storeLinks.googlePlay || product.storeLinks.appStore ? t("availableInStore") : product.website ? t("availableOnline") : t("studioProduct")}</dd></div>
+    </dl>
+    {product.longDescription?.[locale] && <section className="detail-intro" aria-labelledby="overview-title">
+      <p className="detail-kicker">{t("productOverview")}</p>
+      <h2 id="overview-title">{locale === "tr" ? "Bu ürün ne sunuyor?" : "A closer look"}</h2>
+      <p>{product.longDescription[locale]}</p>
+    </section>}
     {(product.github || product.video) && <div className="buttons">{product.github && <ButtonLink href={product.github} variant="secondary">GitHub</ButtonLink>}{product.video && <ButtonLink href={product.video} variant="secondary">{locale==="tr"?"Videoyu aç":"Watch video"}</ButtonLink>}</div>}
     <ScreenshotGallery screenshots={product.screenshots} locale={locale} />
     {product.features[locale].length > 0 && <section className="detail-section" aria-labelledby="features-title">

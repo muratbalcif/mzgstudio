@@ -9,7 +9,7 @@ export const catalogCopy = {
     details: "Product details", gallery: "Screenshots", features: "Features",
     platforms: "Platforms", website: "Visit website", related: "Related products",
     support: "Get product support", studioSupport: "Contact the studio", productLinks: "Product links",
-    storeDescriptions: "Store listings",
+    storeDescriptions: "Store listings", productOverview: "Product overview", productType: "Product type", availability: "Availability", availableInStore: "Available in app stores", availableOnline: "Available online", studioProduct: "Studio product",
     clear: "Clear filters", other: "More products",
   },
   tr: {
@@ -22,7 +22,7 @@ export const catalogCopy = {
     details: "Ürün ayrıntıları", gallery: "Ekran görüntüleri", features: "Özellikler",
     platforms: "Platformlar", website: "Web sitesini ziyaret et", related: "İlgili ürünler",
     support: "Ürün desteği al", studioSupport: "Stüdyoya ulaş", productLinks: "Ürün bağlantıları",
-    storeDescriptions: "Mağaza açıklamaları",
+    storeDescriptions: "Mağaza açıklamaları", productOverview: "Ürün hakkında", productType: "Ürün türü", availability: "Erişim", availableInStore: "Uygulama mağazalarında", availableOnline: "Çevrimiçi", studioProduct: "Stüdyo ürünü",
     clear: "Filtreleri temizle", other: "Diğer ürünler",
   },
 };
